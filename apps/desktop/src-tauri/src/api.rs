@@ -182,6 +182,24 @@ pub fn extract_access_token(body: &[u8]) -> Option<(String, Vec<u8>)> {
     Some((token, serde_json::to_vec(&value).ok()?))
 }
 
+/// The response the UI gets for its own /auth/refresh call. The access token stays in Rust,
+/// so the body carries the same sentinel a real refresh response is rewritten to.
+pub fn refresh_outcome(renewed: bool) -> ApiResponse {
+    let (status, body) = if renewed {
+        (
+            200,
+            serde_json::json!({"access_token": DESKTOP_TOKEN_SENTINEL, "token_type": "bearer"}),
+        )
+    } else {
+        (401, serde_json::json!({"detail": "Invalid refresh token"}))
+    };
+    ApiResponse {
+        status,
+        headers: vec![("content-type".into(), "application/json".into())],
+        body_base64: B64.encode(body.to_string()),
+    }
+}
+
 /// Methods that can be retried without risk of repeating a business write.
 pub fn is_retry_safe(method: &reqwest::Method) -> bool {
     matches!(*method, reqwest::Method::GET | reqwest::Method::HEAD)
@@ -287,6 +305,15 @@ impl ApiClient {
             .to_owned();
         #[cfg(debug_assertions)]
         eprintln!("[api] {} {}", method, route);
+
+        // The UI renews the session by calling /auth/refresh itself (e.g. after /auth/me
+        // answers 401), while the shell renews it for other 401s. Two renewals with the same
+        // refresh token look like token theft to the server, which then revokes the whole
+        // session. Both paths therefore go through the same serialized `refresh()`.
+        if route == "/api/v1/auth/refresh" && method == reqwest::Method::POST {
+            let renewed = self.refresh().await?;
+            return Ok(refresh_outcome(renewed));
+        }
 
         let mut response = self
             .send(&method, &request.path, &headers, body.as_deref())
