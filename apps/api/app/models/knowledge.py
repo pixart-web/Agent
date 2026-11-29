@@ -16,6 +16,7 @@ from sqlalchemy import (
     func,
     text,
 )
+from sqlalchemy import false as sa_false
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.time import utc_now
@@ -26,6 +27,7 @@ class Workspace(Base):
     __tablename__ = "workspaces"
     __table_args__ = (
         CheckConstraint("status IN ('active', 'suspended')", name="ck_workspaces_status"),
+        CheckConstraint("mfa_grace_days BETWEEN 0 AND 30", name="ck_workspaces_mfa_grace_days"),
     )
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
@@ -45,6 +47,16 @@ class Workspace(Base):
         nullable=False, default=False, server_default="false", index=True
     )
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="active")
+    # Security policy: members must use two-factor authentication once their grace period ends.
+    mfa_required: Mapped[bool] = mapped_column(
+        nullable=False, default=False, server_default=sa_false()
+    )
+    mfa_grace_days: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=7, server_default="7"
+    )
+    mfa_required_since: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     created_by_user_id: Mapped[UUID] = mapped_column(
         ForeignKey("users.id", ondelete="RESTRICT"), nullable=False, index=True
     )

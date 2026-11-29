@@ -19,6 +19,21 @@ const MESSAGES: Record<string, string> = {
   'The product address is not valid': 'O endereço do produto não é válido.',
   'The product has no address': 'O produto não tem endereço.',
   'Use a full http(s) address': 'Usa um endereço http(s) completo.',
+  // Workspace two-factor policy
+  'Two-factor authentication is required by this workspace':
+    'Este workspace exige verificação em dois passos. Ativa-a nas Definições para continuar.',
+  'Enable two-factor authentication on your account before requiring it':
+    'Ativa primeiro a verificação em dois passos na tua conta antes de a exigir.',
+  'Two-factor authentication is required by one of your workspaces':
+    'Um dos teus workspaces exige verificação em dois passos, por isso não a podes desativar.',
+  'Use your own recovery codes to recover your account':
+    'Para recuperar a tua própria conta, usa os teus códigos de recuperação.',
+  'This member administers another workspace; a platform administrator must reset their two-factor authentication':
+    'Este membro administra outro workspace: só a administração da plataforma pode repor a verificação dele.',
+  'This member does not use two-factor authentication':
+    'Este membro não usa verificação em dois passos.',
+  'This user does not use two-factor authentication':
+    'Este utilizador não usa verificação em dois passos.',
   // Two-factor authentication
   'Invalid or expired verification code':
     'O código de verificação é inválido ou expirou.',
@@ -893,6 +908,16 @@ export class ApiMessageError extends Error {
   ) {
     super(message);
   }
+}
+
+/** True when the API refused because the workspace requires two-factor authentication. */
+export function isMfaRequiredError(error: unknown): boolean {
+  return (
+    error instanceof ApiMessageError &&
+    error.status === 403 &&
+    error.message ===
+      MESSAGES['Two-factor authentication is required by this workspace']
+  );
 }
 
 async function readDetail(response: Response): Promise<string | null> {

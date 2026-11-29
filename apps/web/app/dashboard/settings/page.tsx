@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 
 import { DashboardNav } from '../../../components/dashboard-nav';
 import { MfaSettings } from '../../../components/mfa-settings';
+import { WorkspaceSecurityPanel } from '../../../components/workspace-security-panel';
+import { isMfaRequiredError } from '../../../lib/api-messages';
 import {
   AuthClientError,
   changePassword,
@@ -40,6 +42,26 @@ export default function SettingsPage() {
   const [notifications, setNotifications] =
     useState<NotificationPreferences | null>(null);
   const [workspace, setWorkspace] = useState<WorkspaceSettings | null>(null);
+  // Sent here because the active workspace requires two-factor authentication.
+  const [mfaRequired, setMfaRequired] = useState(false);
+  useEffect(() => {
+    setMfaRequired(
+      new URLSearchParams(window.location.search).get('seguranca') ===
+        'verificacao',
+    );
+  }, []);
+
+  useEffect(() => {
+    if (!mfaRequired || loading) return;
+    const timer = window.setTimeout(
+      () =>
+        document
+          .querySelector('.mfa-settings')
+          ?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+      300,
+    );
+    return () => window.clearTimeout(timer);
+  }, [mfaRequired, loading]);
 
   useEffect(() => {
     if (!user) return;
@@ -51,14 +73,18 @@ export default function SettingsPage() {
       .catch(() => setMessage('Não foi possível carregar as sessões.'));
     void getNotificationPreferences()
       .then(setNotifications)
-      .catch(() =>
-        setMessage('Não foi possível carregar as preferências de notificação.'),
-      );
+      .catch((failure) => {
+        if (!isMfaRequiredError(failure))
+          setMessage(
+            'Não foi possível carregar as preferências de notificação.',
+          );
+      });
     void getWorkspaceSettings()
       .then(setWorkspace)
-      .catch(() =>
-        setMessage('Não foi possível carregar as definições do workspace.'),
-      );
+      .catch((failure) => {
+        if (!isMfaRequiredError(failure))
+          setMessage('Não foi possível carregar as definições do workspace.');
+      });
   }, [user]);
 
   if (loading || !user)
@@ -104,6 +130,13 @@ export default function SettingsPage() {
         <div>
           <p className="eyebrow">Conta</p>
           <h1>Definições</h1>
+          {mfaRequired ? (
+            <p className="workflow-alert" role="alert">
+              Este workspace exige verificação em dois passos. Ativa-a em
+              «Verificação em dois passos», mais abaixo, para continuares a
+              trabalhar.
+            </p>
+          ) : null}
           {workspace?.is_synthetic_demo ? (
             <p className="status-pill warning">
               Workspace de demonstração — sem dados reais de clientes nem envios
@@ -356,6 +389,7 @@ export default function SettingsPage() {
         </section>
       )}
       <MfaSettings />
+      <WorkspaceSecurityPanel />
       <section className="workflow-panel settings-sessions">
         <div className="workflow-panel__heading">
           <h2>Sessões ativas</h2>

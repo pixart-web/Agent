@@ -2423,3 +2423,73 @@ main select:not([class]) {
     grid-template-columns: 1fr;
   }
 }
+
+/* Workspace security (Settings) */
+.workspace-security {
+  display: grid;
+  gap: 14px;
+}
+
+.workspace-security__policy {
+  display: grid;
+  gap: 12px;
+  max-width: 640px;
+}
+
+.workspace-security__toggle {
+  align-items: center;
+  display: flex;
+  gap: 10px;
+}
+
+.workspace-security__table {
+  overflow-x: auto;
+}
+
+.workspace-security__table table {
+  border-collapse: collapse;
+  min-width: 560px;
+  width: 100%;
+}
+
+.workspace-security__table th,
+.workspace-security__table td {
+  border-bottom: 1px solid var(--kiko-line);
+  padding: 10px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.workspace-security__events {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.workspace-security__events li {
+  display: grid;
+  gap: 2px 12px;
+  grid-template-columns: auto 1fr;
+}
+
+.workspace-security__events li .form-hint {
+  grid-column: 2;
+}
+
+.sr-only {
+  border: 0;
+  clip: rect(0 0 0 0);
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  padding: 0;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
+.mfa-settings {
+  scroll-margin-top: calc(var(--topbar-h) + var(--titlebar) + 16px);
+}

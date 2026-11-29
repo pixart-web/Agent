@@ -1,7 +1,7 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.orm import Session
 
 from app.api.dependencies.auth import get_current_superuser
@@ -80,3 +80,36 @@ def update_user(
         raise HTTPException(status_code=404, detail="User not found") from error
     except ValueError as error:
         raise HTTPException(status_code=409, detail=str(error)) from error
+
+
+@router.post(
+    "/users/{user_id}/mfa-reset",
+    status_code=204,
+    dependencies=[Depends(require_allowed_origin)],
+)
+def reset_user_mfa(
+    user_id: UUID,
+    user: Annotated[User, Depends(get_current_superuser)],
+    db: Annotated[Session, Depends(get_db)],
+) -> Response:
+    """Account recovery after the owner verified the person's identity out of band."""
+    from app.core.time import utc_now
+    from app.repositories.refresh_token_repository import RefreshTokenRepository
+    from app.workspaces.security_service import clear_user_mfa, record_audit
+
+    if user_id == user.id:
+        raise HTTPException(
+            status_code=409, detail="Use your own recovery codes to recover your account"
+        )
+    target = db.get(User, user_id)
+    if target is None:
+        raise HTTPException(status_code=404, detail="User not found")
+    if not target.mfa_enabled:
+        raise HTTPException(
+            status_code=409, detail="This user does not use two-factor authentication"
+        )
+    clear_user_mfa(target)
+    RefreshTokenRepository(db).revoke_all_for_user(target.id, utc_now())
+    record_audit(db, user.id, "auth.mfa_reset_by_platform_admin", "user", target.id, {})
+    db.commit()
+    return Response(status_code=204)

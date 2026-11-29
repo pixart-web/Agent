@@ -249,6 +249,7 @@ export async function authFetch(
   }
 
   const response = await send();
+  if (response.status === 403) notifyIfMfaRequired(response);
   if (response.status !== 401 || !retryAfterRefresh) {
     return response;
   }
@@ -258,6 +259,24 @@ export async function authFetch(
     return response;
   }
   return authFetch(path, init, false);
+}
+
+/** The API refuses work while the active workspace requires two-factor and the user has not
+ * enrolled. Screens hear about it through this event and send the person to enrol. */
+export const MFA_REQUIRED_EVENT = 'kiko:mfa-required';
+const MFA_REQUIRED_DETAIL =
+  'Two-factor authentication is required by this workspace';
+
+function notifyIfMfaRequired(response: Response): void {
+  if (typeof window === 'undefined') return;
+  void response
+    .clone()
+    .json()
+    .then((body: { detail?: unknown }) => {
+      if (body?.detail === MFA_REQUIRED_DETAIL)
+        window.dispatchEvent(new CustomEvent(MFA_REQUIRED_EVENT));
+    })
+    .catch(() => undefined);
 }
 
 export async function getCurrentUser(): Promise<User | null> {

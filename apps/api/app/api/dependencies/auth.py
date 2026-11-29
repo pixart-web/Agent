@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 
@@ -9,6 +9,12 @@ from app.db.session import get_db
 from app.models.user import User
 from app.repositories.user_repository import UserRepository
 from app.security.access_tokens import AccessTokenError, decode_access_token
+from app.workspaces.mfa_policy import (
+    MFA_REQUIRED_DETAIL,
+    MFA_REQUIRED_HEADER,
+    blocking_compliance,
+    is_allowed_while_blocked,
+)
 
 oauth2_scheme = OAuth2PasswordBearer(
     tokenUrl="/api/v1/auth/login",
@@ -43,7 +49,9 @@ def get_current_user(
 
 
 def get_current_active_user(
+    request: Request,
     user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
 ) -> User:
     if not user.is_active:
         raise HTTPException(
@@ -54,6 +62,13 @@ def get_current_active_user(
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Email verification required",
+        )
+    # Workspace two-factor policy, enforced on every request (not only in the UI).
+    if not is_allowed_while_blocked(request.url.path) and blocking_compliance(db, user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=MFA_REQUIRED_DETAIL,
+            headers={MFA_REQUIRED_HEADER: "1"},
         )
     return user
 

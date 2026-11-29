@@ -5,6 +5,7 @@ import {
   clearAuthState,
   login,
   logout,
+  MFA_REQUIRED_EVENT,
   verifyMfa,
   refreshAccessToken,
 } from '../lib/auth-client';
@@ -79,6 +80,33 @@ describe('auth client', () => {
     await expect(verifyMfa('challenge', '000000')).rejects.toThrow(
       'O código de verificação é inválido ou expirou.',
     );
+  });
+
+  it('announces when the workspace requires two-factor', async () => {
+    const target = new EventTarget();
+    vi.stubGlobal('window', target);
+    const heard: string[] = [];
+    target.addEventListener(MFA_REQUIRED_EVENT, (event) =>
+      heard.push(event.type),
+    );
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        url.includes('/auth/refresh')
+          ? jsonResponse({ access_token: 't', token_type: 'bearer' })
+          : jsonResponse(
+              {
+                detail:
+                  'Two-factor authentication is required by this workspace',
+              },
+              403,
+            ),
+      ),
+    );
+    const response = await authFetch('/api/v1/commands');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(response.status).toBe(403);
+    expect(heard).toEqual([MFA_REQUIRED_EVENT]);
   });
 
   it('does not loop after a failed refresh', async () => {

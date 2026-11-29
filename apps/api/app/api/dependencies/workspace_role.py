@@ -26,7 +26,7 @@ def require_workspace_editor(
     """
     if request.method in READ_METHODS:
         return
-    user = get_current_active_user(get_current_user(token, db))
+    user = get_current_active_user(request, get_current_user(token, db), db)
     if user.active_workspace_id is None:
         return
     role = db.scalar(
