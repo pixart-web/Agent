@@ -114,6 +114,8 @@ const LABELS: Record<string, string> = {
   healthy: 'A responder',
   unreachable: 'Sem resposta',
   error: 'Com erro',
+  // Pixart product connections
+  'application.status_changed': 'Estado de aplicação alterado',
   // Automation guardrails
   depth_limit: 'Limite de encadeamento atingido',
   trigger_config_not_matched: 'O evento não corresponde ao gatilho',

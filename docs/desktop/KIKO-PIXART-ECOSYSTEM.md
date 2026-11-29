@@ -1,6 +1,6 @@
 # Kiko in the Pixart ecosystem — foundation design
 
-**Status:** the application registry (section 3) is implemented; no connector exists. No
+**Status:** superseded for integration by [PIXART-ECOSYSTEM-INTEGRATION.md](../architecture/PIXART-ECOSYSTEM-INTEGRATION.md) (0.5.0: registry, connections, read-only Nodera connector tested against a mock). The registry (section 3) is implemented. No
 product's integration API has been verified yet, so every product stays "Sem contrato
 verificado" and nothing is presented to users as available.
 

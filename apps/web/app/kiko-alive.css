@@ -2493,3 +2493,21 @@ main select:not([class]) {
 .mfa-settings {
   scroll-margin-top: calc(var(--topbar-h) + var(--titlebar) + 16px);
 }
+
+.pixart-connection {
+  border-top: 1px solid var(--kiko-line);
+  display: grid;
+  gap: 6px;
+  padding-top: 12px;
+}
+
+.pixart-connection__head {
+  align-items: center;
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+}
+
+.pixart-connection p {
+  margin: 0;
+}

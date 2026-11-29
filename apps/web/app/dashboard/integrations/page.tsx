@@ -16,6 +16,8 @@ import {
 } from '../../../lib/workflow-client';
 import { useAuthenticatedUser } from '../../../lib/use-authenticated-user';
 import { label } from '../../../lib/labels';
+import { PixartConnections } from '../../../components/pixart-connections';
+import { getWorkspaceSecurity } from '../../../lib/workspace-security-client';
 import {
   listPixartApps,
   type PixartApp,
@@ -29,6 +31,7 @@ export default function IntegrationsPage() {
     null,
   );
   const [pixartApps, setPixartApps] = useState<PixartApp[] | null>(null);
+  const [canManage, setCanManage] = useState(false);
 
   useEffect(() => {
     if (user) {
@@ -38,6 +41,9 @@ export default function IntegrationsPage() {
       void listPixartApps()
         .then(setPixartApps)
         .catch(() => setPixartApps([]));
+      void getWorkspaceSecurity()
+        .then((value) => setCanManage(value.can_manage))
+        .catch(() => setCanManage(false));
     }
   }, [user]);
 
@@ -115,6 +121,7 @@ export default function IntegrationsPage() {
           ))}
         </div>
       )}
+      <PixartConnections apps={pixartApps ?? []} canManage={canManage} />
     </main>
   );
 }

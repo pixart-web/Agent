@@ -4,6 +4,17 @@
  * through `apiMessage()`. Unknown messages are shown as they are.
  */
 const MESSAGES: Record<string, string> = {
+  // Pixart product connections
+  'No connector exists for this product yet':
+    'Ainda não existe conector para este produto (falta um contrato de API verificado).',
+  "Record the product's address and API version first":
+    'Regista primeiro o endereço e a versão da API do produto.',
+  'This workspace is already connected to this product':
+    'Este workspace já está ligado a este produto.',
+  'Connections to Pixart products are disabled':
+    'As ligações a produtos Pixart estão desativadas neste servidor.',
+  'Integration encryption key is not configured':
+    'A chave de cifra das integrações não está configurada no servidor.',
   // Pixart ecosystem registry
   'A Pixart product with this key already exists':
     'Já existe um produto Pixart com esta chave.',
@@ -685,6 +696,10 @@ const MESSAGES: Record<string, string> = {
 
 // Messages that carry a value (a name, a status, a model).
 const PATTERNS: [RegExp, (m: RegExpExecArray) => string][] = [
+  [
+    /^Scopes must be a subset of: (.+)$/,
+    (m) => `As permissões pedidas têm de estar entre: ${m[1]}.`,
+  ],
   [
     /^Local AI model '(.+)' is not installed$/,
     (m) => `O modelo de IA local ${m[1]} não está instalado.`,

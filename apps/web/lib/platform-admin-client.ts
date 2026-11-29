@@ -144,3 +144,77 @@ export function checkPixartAppHealth(id: string): Promise<PixartApp> {
     method: 'POST',
   }).then((response) => json<PixartApp>(response));
 }
+
+export type PixartConnection = {
+  id: string;
+  application_key: string;
+  application_name: string;
+  status: 'requires_setup' | 'connected' | 'unavailable';
+  scopes: string[];
+  capabilities: {
+    key: string;
+    description: string;
+    writes: boolean;
+    requires_approval: boolean;
+  }[];
+  last_error: string | null;
+  last_checked_at: string | null;
+  credential_rotated_at: string | null;
+  events_total: number;
+  recent_events: {
+    event_id: string;
+    event_type: string;
+    occurred_at: string;
+  }[];
+};
+
+export type PixartConnectionSecret = {
+  connection_id: string;
+  webhook_url_path: string;
+  webhook_secret: string;
+};
+
+export function listPixartConnections(): Promise<PixartConnection[]> {
+  return authFetch('/api/v1/pixart-apps/connections').then((response) =>
+    json<PixartConnection[]>(response),
+  );
+}
+
+export function createPixartConnection(
+  appId: string,
+  value: { credential: string; scopes: string[]; external_ref?: string | null },
+): Promise<PixartConnectionSecret> {
+  return authFetch(`/api/v1/pixart-apps/${appId}/connections`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(value),
+  }).then((response) => json<PixartConnectionSecret>(response));
+}
+
+export function checkPixartConnection(id: string): Promise<PixartConnection[]> {
+  return authFetch(`/api/v1/pixart-apps/connections/${id}/check`, {
+    method: 'POST',
+  }).then((response) => json<PixartConnection[]>(response));
+}
+
+export function rotatePixartConnection(
+  id: string,
+  credential: string | null,
+): Promise<PixartConnectionSecret> {
+  return authFetch(`/api/v1/pixart-apps/connections/${id}/rotate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ credential }),
+  }).then((response) => json<PixartConnectionSecret>(response));
+}
+
+export async function deletePixartConnection(id: string): Promise<void> {
+  const response = await authFetch(`/api/v1/pixart-apps/connections/${id}`, {
+    method: 'DELETE',
+  });
+  if (!response.ok)
+    throw await apiError(
+      response,
+      `Não foi possível remover (${response.status}).`,
+    );
+}
