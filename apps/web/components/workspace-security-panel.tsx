@@ -172,7 +172,12 @@ export function WorkspaceSecurityPanel() {
             Membros com verificação ativa: {security.compliant_members} de{' '}
             {security.total_members}
           </h3>
-          <div className="workspace-security__table">
+          <div
+            className="workspace-security__table"
+            role="region"
+            aria-label="Estado de verificação dos membros"
+            tabIndex={0}
+          >
             <table>
               <thead>
                 <tr>
