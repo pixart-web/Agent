@@ -555,3 +555,12 @@ def test_cancelled_command_does_not_receive_late_provider_result(
     assert response.status_code == 409
     assert list(db_session.scalars(select(Plan))) == []
     assert db_session.scalar(select(SupervisorRun)).status == SupervisorRunStatus.CANCELLED
+
+
+def test_objective_language_drives_the_plan_language() -> None:
+    from app.ai.prompts.supervisor_plan_v1 import build_user_prompt, objective_language
+
+    assert objective_language("Turn the ten most frequent questions into an internal FAQ") == "en"
+    assert objective_language("Prepara a newsletter de dezembro com uma oferta de Natal") == "pt"
+    assert "Write every field in English" in build_user_prompt("Plan the launch of the app")
+    assert "European Portuguese" in build_user_prompt("Planeia o lançamento da app")
