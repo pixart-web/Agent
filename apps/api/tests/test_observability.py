@@ -57,7 +57,10 @@ def test_valid_production_configuration_is_accepted() -> None:
         ({"trusted_hosts": "*"}, "TRUSTED_HOSTS"),
         ({"observability_metrics_enabled": False}, "observability metrics"),
         ({"observability_metrics_token": None}, "METRICS_TOKEN"),
-        ({"codex_integration_enabled": True}, "local-AI policy"),
+        (
+            {"codex_integration_enabled": True, "codex_allowed_repositories": "pixart-web/Agent"},
+            "local-AI policy",
+        ),
         ({"ai_provider": "fake"}, "fake AI provider"),
         (
             {"database_url": "postgresql+psycopg://agent:agent@db:5432/agent"},

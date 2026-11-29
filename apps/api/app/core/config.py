@@ -87,7 +87,7 @@ class Settings(BaseSettings):
     approval_expire_hours: int = Field(default=24, ge=1, le=720)
     github_integration_enabled: bool = False
     github_token: SecretStr | None = None
-    github_allowed_repositories: str = "pixart-web/Agent"
+    github_allowed_repositories: str = ""
     github_api_timeout_seconds: float = Field(default=30, gt=0, le=120)
     github_protected_branches: str = "main"
     github_allowed_branch_prefixes: str = "feature/,fix/,chore/,docs/"
@@ -102,7 +102,7 @@ class Settings(BaseSettings):
     codex_timeout_seconds: int = Field(default=1800, ge=60, le=7200)
     codex_max_output_chars: int = Field(default=200_000, ge=1_000, le=1_000_000)
     codex_workspace_root: str = Field(default="/tmp/kiko-codex", min_length=1, max_length=1000)
-    codex_allowed_repositories: str = "pixart-web/Agent"
+    codex_allowed_repositories: str = ""
     codex_max_changed_files: int = Field(default=100, ge=1, le=1000)
     codex_max_diff_bytes: int = Field(default=2_000_000, ge=10_000, le=20_000_000)
     codex_retain_workspaces: bool = False
