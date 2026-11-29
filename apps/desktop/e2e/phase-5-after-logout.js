@@ -3,15 +3,18 @@ async function disableTwoFactor(panel, code) {
     [...panel.querySelectorAll('label')]
       .find((item) => item.textContent.trim().startsWith(text))
       ?.querySelector('input');
-  (
-    await waitFor(
-      () =>
-        [...panel.querySelectorAll('button')].find(
-          (button) => button.textContent.trim() === 'Desativar',
-        ),
-      'disable action',
-    )
-  ).click();
+  // Open the form only if it is not open already (it stays open after a refusal).
+  if (!inPanel('Palavra-passe atual')) {
+    (
+      await waitFor(
+        () =>
+          [...panel.querySelectorAll('button[type=button]')].find(
+            (button) => button.textContent.trim() === 'Desativar',
+          ),
+        'disable action',
+      )
+    ).click();
+  }
   setValue(
     await waitFor(() => inPanel('Palavra-passe atual'), 'panel password'),
     K.password,
