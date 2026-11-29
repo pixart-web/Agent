@@ -22,8 +22,13 @@ _PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
         re.compile(r"(?i)(postgres(?:ql)?(?:\+\w+)?|redis)://([^:/\s]+):[^@\s]+@"),
         r"\1://\2:[redacted]@",
     ),
+    # Email local parts; machine names such as Celery node ids (kiko@host.local) are kept.
     (
-        re.compile(r"\b([A-Za-z0-9._%+-])[A-Za-z0-9._%+-]*@([A-Za-z0-9.-]+\.[A-Za-z]{2,})\b"),
+        re.compile(
+            r"\b([A-Za-z0-9._%+-])[A-Za-z0-9._%+-]*@"
+            r"(?![A-Za-z0-9.-]*\.(?:local|localdomain|lan|internal|home\.arpa)\b)"
+            r"([A-Za-z0-9.-]+\.[A-Za-z]{2,})\b"
+        ),
         r"\1***@\2",
     ),
 )

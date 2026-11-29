@@ -19,6 +19,9 @@ def test_redaction_masks_credentials_and_personal_data() -> None:
         assert expected in cleaned, (raw, cleaned)
     for secret in ("abcdefghijklmnop", "hunter22", "s3cret", "ana.silva"):
         assert all(secret not in redact(raw) for raw in samples)
+    # Celery node names are machine identifiers, not emails (the local readiness check greps them).
+    assert redact("kiko@Mac-mini.local ready.") == "kiko@Mac-mini.local ready."
+    assert redact("ai@worker-1.internal ready.") == "ai@worker-1.internal ready."
 
 
 def test_log_records_are_redacted_before_formatting(caplog) -> None:
