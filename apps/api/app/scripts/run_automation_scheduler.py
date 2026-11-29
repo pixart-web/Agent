@@ -43,6 +43,9 @@ def run_pass(service: AutomationService) -> None:
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO)
+    from app.observability.redaction import install as install_log_redaction
+
+    install_log_redaction()
     settings = get_settings()
     stop = StopFlag().install()
     service = AutomationService()

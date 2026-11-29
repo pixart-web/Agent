@@ -14,6 +14,20 @@ def main() -> None:
         raise SystemExit("DATABASE_URL is required")
     checksum = create_backup(database_url, args.destination)
     print(f"Backup created; checksum: {checksum}")
+    status_file = os.environ.get("BACKUP_STATUS_FILE")
+    if status_file:
+        import json
+        import time
+
+        Path(status_file).write_text(
+            json.dumps(
+                {
+                    "completed_at": time.time(),
+                    "size": args.destination.stat().st_size,
+                    "sha256": Path(checksum).read_text().split()[0],
+                }
+            )
+        )
 
 
 if __name__ == "__main__":
