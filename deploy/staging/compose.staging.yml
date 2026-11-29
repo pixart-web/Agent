@@ -1,0 +1,231 @@
+# Kiko isolated STAGING. Synthetic data only; never production credentials or databases.
+# Networks: `edge` (proxy <-> web/api), `app` (internal: services, PostgreSQL, Redis),
+# `ai` (external, private network to the Pixart AI gateway / runtime). Only the proxy publishes
+# ports. Images are pinned by digest (STAGING_API_IMAGE / STAGING_WEB_IMAGE).
+name: kiko-staging
+
+x-api: &api-base
+  image: ${STAGING_API_IMAGE:?Pin the API image digest (registry/...@sha256:...)}
+  entrypoint: []
+  env_file: ${STAGING_ENV_FILE:?Path to the protected staging env file}
+  read_only: true
+  security_opt: ['no-new-privileges:true']
+  networks: [app]
+  restart: unless-stopped
+
+services:
+  proxy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    ports: ['80:80', '443:443']
+    environment:
+      STAGING_DOMAIN: ${STAGING_DOMAIN:?Set the staging host name}
+      ACME_EMAIL: ${ACME_EMAIL:?Set the ACME contact email}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks: [edge]
+    depends_on:
+      web: { condition: service_healthy }
+      api: { condition: service_healthy }
+    deploy: { resources: { limits: { cpus: '0.5', memory: 256M } } }
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: kiko_staging
+      POSTGRES_USER: kiko_staging
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets: [postgres_password]
+    volumes: [postgres_data:/var/lib/postgresql/data]
+    networks: [app]
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U kiko_staging -d kiko_staging']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    deploy: { resources: { limits: { cpus: '1.5', memory: 2G } } }
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ['redis-server', '/usr/local/etc/redis/redis.conf']
+    volumes:
+      - redis_data:/data
+      - ${STAGING_SECRETS_DIR:?Directory with secret files}/redis.conf:/usr/local/etc/redis/redis.conf:ro
+    networks: [app]
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'redis-cli',
+          '--no-auth-warning',
+          '-a',
+          '${STAGING_REDIS_PASSWORD:?Set the Redis password for the health check}',
+          'ping',
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    deploy: { resources: { limits: { cpus: '0.5', memory: 512M } } }
+
+  migrate:
+    <<: *api-base
+    command: ['alembic', 'upgrade', 'head']
+    restart: 'no'
+    depends_on:
+      postgres: { condition: service_healthy }
+    deploy: { resources: { limits: { cpus: '0.5', memory: 512M } } }
+
+  api:
+    <<: *api-base
+    command:
+      [
+        'uvicorn',
+        'app.main:app',
+        '--host',
+        '0.0.0.0',
+        '--port',
+        '8000',
+        '--proxy-headers',
+        '--forwarded-allow-ips',
+        '*',
+      ]
+    tmpfs: ['/tmp:size=256m,mode=1770']
+    networks: [app, edge, ai]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'python',
+          '-c',
+          "import urllib.request; urllib.request.urlopen('http://localhost:8000/ready')",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    deploy: { resources: { limits: { cpus: '1.0', memory: 1G } } }
+
+  worker:
+    <<: *api-base
+    command:
+      [
+        'celery',
+        '-A',
+        'app.execution.celery_app:celery_app',
+        'worker',
+        '--loglevel=INFO',
+        '-Q',
+        'celery',
+      ]
+    tmpfs: ['/tmp:size=512m,mode=1770']
+    stop_grace_period: 60s
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    deploy: { resources: { limits: { cpus: '1.0', memory: 1G } } }
+
+  ai-worker:
+    <<: *api-base
+    command:
+      [
+        'celery',
+        '-A',
+        'app.execution.celery_app:celery_app',
+        'worker',
+        '--loglevel=INFO',
+        '-Q',
+        'ai',
+        '--concurrency=1',
+        '--hostname=ai@%h',
+      ]
+    tmpfs: ['/tmp:size=256m,mode=1770']
+    networks: [app, ai]
+    stop_grace_period: 120s
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    deploy: { resources: { limits: { cpus: '0.5', memory: 768M } } }
+
+  outbox-dispatcher:
+    <<: *api-base
+    command: ['python', '-m', 'app.scripts.run_outbox_dispatcher']
+    depends_on: { migrate: { condition: service_completed_successfully } }
+    deploy: { resources: { limits: { cpus: '0.25', memory: 256M } } }
+
+  transactional-email-dispatcher:
+    <<: *api-base
+    command: ['python', '-m', 'app.scripts.run_transactional_email_dispatcher']
+    depends_on: { migrate: { condition: service_completed_successfully } }
+    deploy: { resources: { limits: { cpus: '0.25', memory: 256M } } }
+
+  automation-scheduler:
+    <<: *api-base
+    command: ['python', '-m', 'app.scripts.run_automation_scheduler']
+    depends_on: { migrate: { condition: service_completed_successfully } }
+    deploy: { resources: { limits: { cpus: '0.25', memory: 256M } } }
+
+  # Staging captures every email; nothing reaches real inboxes.
+  mailpit:
+    image: axllent/mailpit:v1.29
+    restart: unless-stopped
+    networks: [app]
+    deploy: { resources: { limits: { cpus: '0.25', memory: 128M } } }
+
+  web:
+    image: ${STAGING_WEB_IMAGE:?Pin the Web image digest}
+    restart: unless-stopped
+    read_only: true
+    tmpfs: ['/tmp:size=64m,mode=1770']
+    security_opt: ['no-new-privileges:true']
+    networks: [edge]
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://localhost:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    deploy: { resources: { limits: { cpus: '1.0', memory: 768M } } }
+
+  # On demand: docker compose --profile ops run --rm backup
+  backup:
+    <<: *api-base
+    profiles: ['ops']
+    restart: 'no'
+    command:
+      [
+        'python',
+        '-m',
+        'app.scripts.backup_database',
+        '/backups/kiko-staging.dump',
+      ]
+    read_only: false
+    volumes: [backups:/backups]
+    deploy: { resources: { limits: { cpus: '0.5', memory: 512M } } }
+
+networks:
+  edge: {}
+  app: { internal: true }
+  ai:
+    external: true
+    name: ${STAGING_AI_NETWORK:-pixart-ai}
+
+volumes:
+  postgres_data: {}
+  redis_data: {}
+  caddy_data: {}
+  caddy_config: {}
+  backups: {}
+
+secrets:
+  postgres_password:
+    file: ${STAGING_SECRETS_DIR}/postgres_password

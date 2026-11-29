@@ -1,0 +1,17 @@
+{
+	email {$ACME_EMAIL}
+}
+
+{$STAGING_DOMAIN} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+	# Metrics stay on the private network (scraped directly from the api service).
+	@metrics path /metrics
+	respond @metrics 404
+	@api path /api/* /health /ready
+	reverse_proxy @api api:8000
+	reverse_proxy web:3000
+}
