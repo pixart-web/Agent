@@ -8,7 +8,7 @@ class AvailableAgent:
     description: str
 
 
-PROMPT_VERSION = "supervisor-plan-v1"
+PROMPT_VERSION = "supervisor-plan-v2"
 
 
 def build_system_prompt(agents: list[AvailableAgent], max_tasks: int) -> str:
@@ -34,6 +34,12 @@ Risk meanings describe the future nature of work, even though nothing executes n
 - green: internal analysis or draft creation without external effect
 - yellow: external communication or a moderate system/content change
 - red: irreversible, financial, legal, security, destructive, or critical production action
+
+Language: write the title, objective, reasoning_summary and every task title and
+instruction in the language of the user objective. For Portuguese, use European Portuguese.
+
+Risk examples: drafting or preparing an email, post or document for review is green;
+sending, publishing, scheduling a publication or contacting a customer is yellow.
 
 Create between 1 and {max_tasks} ordered tasks. Sequences must be positive and unique.
 Use only the active agent IDs above. Tasks must be concrete, scoped, and reviewable.
