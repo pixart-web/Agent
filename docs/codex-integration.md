@@ -36,8 +36,8 @@ CODEX_RETAIN_WORKSPACES=false
 ```
 
 Keep `CODEX_API_KEY` and `GITHUB_TOKEN` only in the dedicated worker environment. Never
-commit them. The Docker image explicitly installs Node 22, pnpm 11.9.0, Git, and
-`@openai/codex` 0.149.0. CI keeps the integration disabled and uses `FakeCodexRunner`.
+commit them. Since the move to local-only AI the API image installs Node 26, pnpm 11.9.0 and Git,
+but **not** `@openai/codex`. CI keeps the integration disabled and uses `FakeCodexRunner`.
 When the API and worker have separate environments, set the non-secret
 `CODEX_CREDENTIAL_CONFIGURED=true` in the API only after provisioning the worker key; the key
 itself remains worker-only.
