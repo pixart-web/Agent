@@ -75,6 +75,9 @@ MFA_SECRET="$(echo "$MFA_LINE" | awk '{print $4}')"
 MFA_RECOVERY="$(echo "$MFA_LINE" | awk '{print $5}')"
 [ -n "$MFA_SECRET" ] && [ -n "$MFA_RECOVERY" ] || { echo "[modules] FAIL no two-factor data" | tee -a "$RESULTS"; exit 1; }
 run_phase work phase-3-work.js 0
+for n in 1 2 3; do
+  run_phase "restart-$n" phase-3e-restart.js 0 ", \"restart\": $n"
+done
 run_phase persist phase-4-persist-logout.js 0
 keychain_has_session && { echo "[keychain] FAIL item still present after logout" | tee -a "$RESULTS"; exit 1; } \
   || echo "[keychain] session item removed by logout" | tee -a "$RESULTS"

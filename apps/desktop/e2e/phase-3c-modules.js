@@ -51,4 +51,26 @@ phase('modules', async () => {
     await click('Já guardei os códigos');
     await seeText('Ativa desde', 20000);
   });
+  await step('require two-factor for the workspace', async () => {
+    const panel = await waitFor(
+      () => document.querySelector('.workspace-security'),
+      'workspace security panel',
+    );
+    const toggle = await waitFor(
+      () => panel.querySelector('input[type=checkbox]'),
+      'policy toggle',
+    );
+    if (!toggle.checked) toggle.click();
+    (
+      await waitFor(
+        () =>
+          [...panel.querySelectorAll('button[type=submit]')].find(
+            (button) => !button.disabled,
+          ),
+        'save policy',
+      )
+    ).click();
+    await seeText('Política de segurança guardada', 20000);
+    await seeText('Membros com verificação ativa: 1 de 1', 20000);
+  });
 });

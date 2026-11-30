@@ -42,3 +42,27 @@ ollama show gemma4:12b-it-qat --license | head -3
 
 No model was downloaded for Kiko during this work: the default model was already present.
 Adding an embedding model is not required for the current release and was not done.
+
+## Inventory on 2026-11-29 (0.5.0)
+
+Same machine and Ollama 0.40.16. The shared model store now also holds models pulled for Web
+Content Flow's evaluations. Kiko still uses only `gemma4:12b-it-qat`; no model was pulled for
+Kiko in 0.5.0. Licence = text embedded in the model file (`ollama show --license`); where the
+file has none, the upstream licence is given and must be confirmed before production use.
+
+| Model                  | Params / quant | Disk   | Context | Capabilities (Ollama)                      | Licence                                     | Role in Kiko                                       |
+| ---------------------- | -------------- | ------ | ------- | ------------------------------------------ | ------------------------------------------- | -------------------------------------------------- |
+| `gemma4:12b-it-qat`    | 11.9B Q4_0     | 7.2 GB | 262k    | completion, vision, audio, tools, thinking | Apache-2.0                                  | **Default** (Supervisor, Kiko AI, agents)          |
+| `qwen3.5:9b`           | 9.7B nvfp4     | 7.6 GB | 262k    | completion, vision, tools, thinking        | Apache-2.0                                  | Not used (schema failures, 2026-11-15)             |
+| `qwen3.5:4b`           | 4.5B nvfp4     | 4.0 GB | 262k    | completion, vision, tools, thinking        | Apache-2.0                                  | Not used                                           |
+| `gemma3:4b-it-qat`     | 3.9B Q4_0      | 4.0 GB | 131k    | completion, vision                         | not embedded (upstream: Gemma Terms of Use) | Not used                                           |
+| `granite4:3b`          | 3.4B Q4_K_M    | 2.1 GB | 131k    | completion, tools                          | Apache-2.0                                  | Not used                                           |
+| `phi4-mini:3.8b`       | 3.8B Q4_K_M    | 2.5 GB | 131k    | completion, tools                          | MIT (Microsoft)                             | Not used                                           |
+| `ministral-3:3b`       | 3.8B Q4_K_M    | 3.0 GB | 262k    | completion, vision, tools                  | Apache-2.0                                  | Not used (WCF found invented attributes)           |
+| `bge-m3`               | 567M F16       | 1.2 GB | 8k      | embedding                                  | MIT                                         | Not used (candidate for semantic knowledge search) |
+| `qwen3-embedding:0.6b` | 596M Q8_0      | 0.6 GB | 32k     | embedding                                  | not embedded (upstream: Apache-2.0)         | Not used (candidate)                               |
+| `nomic-embed-text`     | 137M F16       | 0.3 GB | 2k      | embedding                                  | Apache-2.0                                  | Not used                                           |
+
+Kiko's knowledge retrieval is PostgreSQL full-text search; embeddings and reranking are **not
+implemented**, so no embedding model is in use. Production benchmarks and the evaluation are in
+`KIKO-LOCAL-AI-PRODUCTION-BENCHMARKS.md`.

@@ -124,11 +124,13 @@ explicit maintenance command rather than a startup or scheduled operation.
 
 ## Continuous integration
 
-Backend and frontend jobs are independent. Backend uses Python 3.12, harmless test
-settings, Ruff, Alembic offline SQL, SQLite-backed Pytest, and FakeGitHubClient. Frontend
-uses Node 22, pnpm cache, ESLint, TypeScript, Vitest, and a production Next.js build. A
-separate PostgreSQL 16 and Redis 7 job applies real migrations and exercises integration
-locking/outbox behavior. CI requires no GitHub token or repository secret.
+Six independent jobs run on every pull request. Backend uses Python 3.15, harmless test
+settings, Ruff, policy evaluations and SQLite-backed Pytest. Frontend uses Node 26, the pnpm
+cache, Prettier, ESLint 9, TypeScript, Vitest and a production Next.js 16 build. A
+PostgreSQL 16 and Redis 7 job applies real migrations (`alembic check` included) and exercises
+locking/outbox behaviour. The desktop job builds and tests the macOS app; the quality sweep
+runs every dashboard screen through axe accessibility checks; the container job builds the
+production images. CI requires no GitHub token or repository secret.
 
 ## Future orchestration
 

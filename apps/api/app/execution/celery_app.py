@@ -1,4 +1,5 @@
 from celery import Celery
+from celery.signals import after_setup_logger, after_setup_task_logger
 
 from app.core.config import get_settings
 
@@ -25,3 +26,12 @@ celery_app.conf.update(
         "app.services.agent_run_tasks.complete_agent_run": {"queue": settings.ai_task_queue},
     },
 )
+
+
+@after_setup_logger.connect
+@after_setup_task_logger.connect
+def _redact_worker_logs(logger, **_kwargs) -> None:
+    from app.observability.redaction import RedactingFilter
+
+    for handler in logger.handlers:
+        handler.addFilter(RedactingFilter())

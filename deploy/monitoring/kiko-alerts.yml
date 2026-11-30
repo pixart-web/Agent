@@ -1,0 +1,104 @@
+groups:
+  - name: kiko-availability
+    rules:
+      - alert: KikoApiDown
+        expr: up{job="kiko-api"} == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations: { summary: 'Kiko API not scrapeable for 2 minutes' }
+      - alert: KikoDatabaseDown
+        expr: min(kiko_database_up) == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations: { summary: 'PostgreSQL unreachable from the API' }
+      - alert: KikoRedisDown
+        expr: min(kiko_redis_up) == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          { summary: 'Redis unreachable: queues and rate limits affected' }
+      - alert: KikoHigh5xxRate
+        expr: sum(rate(kiko_http_requests_total{status=~"5.."}[5m])) / clamp_min(sum(rate(kiko_http_requests_total[5m])), 1) > 0.02
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: 'API 5xx above 2% for 5 minutes' }
+
+  - name: kiko-ai
+    rules:
+      - alert: KikoLocalAiDown
+        expr: max(kiko_ai_runtime_up) == 0
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          {
+            summary: 'Local AI runtime unreachable; AI features show "IA local indisponível"',
+          }
+      - alert: KikoAiSlow
+        expr: max(kiko_ai_inference_latency_seconds_1h{quantile="0.95"}) > 120
+        for: 15m
+        labels: { severity: warning }
+        annotations: { summary: 'AI run p95 above 120 s over the last hour' }
+      - alert: KikoAiQueueBacklog
+        expr: max(kiko_queue_length{queue="ai"}) > 10
+        for: 10m
+        labels: { severity: warning }
+        annotations: { summary: 'More than 10 AI jobs waiting for 10 minutes' }
+      - alert: KikoAiFailures
+        expr: max(kiko_ai_runs_failed_24h) > 5
+        labels: { severity: warning }
+        annotations: { summary: 'More than 5 agent runs failed in 24 h' }
+
+  - name: kiko-work
+    rules:
+      - alert: KikoOutboxFailed
+        expr: max(kiko_outbox_events{status="failed"}) > 0
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          { summary: 'Outbox events failed (side effects not delivered)' }
+      - alert: KikoOutboxStuck
+        expr: max(kiko_outbox_events{status="pending"}) > 50
+        for: 15m
+        labels: { severity: warning }
+        annotations:
+          {
+            summary: 'Outbox backlog above 50 for 15 minutes (dispatcher down?)',
+          }
+      - alert: KikoExecutionFailures
+        expr: max(kiko_task_executions_24h{status="failed"}) > 10
+        labels: { severity: warning }
+        annotations: { summary: 'More than 10 tool executions failed in 24 h' }
+      - alert: KikoCeleryBacklog
+        expr: max(kiko_queue_length{queue="celery"}) > 100
+        for: 10m
+        labels: { severity: warning }
+        annotations: { summary: 'Celery queue above 100 for 10 minutes' }
+
+  - name: kiko-operations
+    rules:
+      - alert: KikoBackupStale
+        expr: time() - max(kiko_backup_last_success_timestamp_seconds) > 26 * 3600
+        labels: { severity: critical }
+        annotations: { summary: 'No successful backup in 26 hours' }
+      - alert: KikoBackupMissing
+        expr: absent(kiko_backup_last_success_timestamp_seconds)
+        for: 1h
+        labels: { severity: warning }
+        annotations:
+          {
+            summary: 'Backup status not exported (BACKUP_STATUS_FILE not configured?)',
+          }
+      - alert: KikoDiskLow
+        expr: min(kiko_disk_free_ratio) < 0.15
+        for: 10m
+        labels: { severity: warning }
+        annotations: { summary: 'Less than 15% free disk on an API host' }
+      - alert: KikoSecurityRecoverySpike
+        expr: sum(kiko_security_events_24h{type=~"workspace.member_mfa_reset|auth.mfa_reset_by_platform_admin|auth.mfa_recovery_code_used"}) > 10
+        labels: { severity: warning }
+        annotations:
+          { summary: 'Unusual number of two-factor recoveries in 24 h' }
+      - alert: KikoSecurityPolicyChange
+        expr: increase(kiko_security_events_24h{type="workspace.mfa_policy_changed"}[30m]) > 0
+        labels: { severity: info }
+        annotations: { summary: 'A workspace changed its two-factor policy' }

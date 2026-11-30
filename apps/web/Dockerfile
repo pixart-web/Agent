@@ -1,6 +1,7 @@
 FROM node:26-alpine
 
-RUN corepack enable
+# Node 25+ images no longer ship corepack: install the pinned pnpm with npm.
+RUN npm install --global pnpm@11.9.0
 
 WORKDIR /workspace
 

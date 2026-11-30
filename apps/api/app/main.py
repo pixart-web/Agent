@@ -37,9 +37,11 @@ from app.integrations.email.errors import (
 from app.marketing.errors import MarketingNotFoundError
 from app.observability.metrics import metrics
 from app.observability.middleware import ObservabilityMiddleware
+from app.observability.redaction import install as install_log_redaction
 
 settings = get_settings()
 
+install_log_redaction()
 app = FastAPI(
     title=settings.app_name,
     version="0.1.0",

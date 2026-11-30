@@ -5,6 +5,7 @@ from fastapi import APIRouter, Header, HTTPException, status
 from fastapi.responses import PlainTextResponse
 
 from app.core.config import get_settings
+from app.observability import operational
 from app.observability.metrics import metrics
 
 router = APIRouter(tags=["system"])
@@ -22,4 +23,5 @@ def prometheus_metrics(
         expected = f"Bearer {configured.get_secret_value()}"
         if authorization is None or not compare_digest(authorization, expected):
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Unauthorized")
-    return PlainTextResponse(metrics.render(), media_type="text/plain; version=0.0.4")
+    body = metrics.render() + "\n".join(operational.collect()) + "\n"
+    return PlainTextResponse(body, media_type="text/plain; version=0.0.4")

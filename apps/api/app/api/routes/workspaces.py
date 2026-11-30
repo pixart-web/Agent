@@ -24,10 +24,14 @@ from app.workspaces.schemas import (
     OnboardingRead,
     OnboardingUpdate,
     OwnershipTransfer,
+    SecurityEvent,
+    WorkspaceSecurityPolicyUpdate,
+    WorkspaceSecurityRead,
     WorkspaceSettingsRead,
     WorkspaceSettingsUpdate,
     WorkspaceSwitch,
 )
+from app.workspaces.security_service import WorkspaceSecurityService
 from app.workspaces.service import WorkspaceService
 
 router = APIRouter(prefix="/workspaces", tags=["workspaces"])
@@ -43,6 +47,62 @@ def _raise(error: Exception) -> None:
     if isinstance(error, WorkspaceInvitationError):
         raise HTTPException(status_code=400, detail=str(error)) from error
     raise error
+
+
+@router.get("/security/status", response_model=WorkspaceSecurityRead)
+def security_status(
+    user: Annotated[User, Depends(get_current_active_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> WorkspaceSecurityRead:
+    try:
+        return WorkspaceSecurityService(db).status(user)
+    except WorkspaceNotFoundError as error:
+        _raise(error)
+
+
+@router.put(
+    "/security/policy",
+    response_model=WorkspaceSecurityRead,
+    dependencies=[Depends(require_allowed_origin)],
+)
+def update_security_policy(
+    value: WorkspaceSecurityPolicyUpdate,
+    user: Annotated[User, Depends(get_current_active_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> WorkspaceSecurityRead:
+    try:
+        return WorkspaceSecurityService(db).update_policy(user, value)
+    except (WorkspaceNotFoundError, WorkspacePermissionError, WorkspaceConflictError) as error:
+        _raise(error)
+
+
+@router.get("/security/events", response_model=list[SecurityEvent])
+def security_events(
+    user: Annotated[User, Depends(get_current_active_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> list[SecurityEvent]:
+    try:
+        return WorkspaceSecurityService(db).events(user)
+    except (WorkspaceNotFoundError, WorkspacePermissionError) as error:
+        _raise(error)
+
+
+@router.post(
+    "/{workspace_id}/members/{member_id}/mfa-reset",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(require_allowed_origin)],
+)
+def reset_member_mfa(
+    workspace_id: UUID,
+    member_id: UUID,
+    user: Annotated[User, Depends(get_current_active_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> Response:
+    try:
+        WorkspaceSecurityService(db).reset_member_mfa(user, workspace_id, member_id)
+    except (WorkspaceNotFoundError, WorkspacePermissionError, WorkspaceConflictError) as error:
+        _raise(error)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/onboarding", response_model=OnboardingRead)

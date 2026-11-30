@@ -4,6 +4,17 @@
  * through `apiMessage()`. Unknown messages are shown as they are.
  */
 const MESSAGES: Record<string, string> = {
+  // Pixart product connections
+  'No connector exists for this product yet':
+    'Ainda não existe conector para este produto (falta um contrato de API verificado).',
+  "Record the product's address and API version first":
+    'Regista primeiro o endereço e a versão da API do produto.',
+  'This workspace is already connected to this product':
+    'Este workspace já está ligado a este produto.',
+  'Connections to Pixart products are disabled':
+    'As ligações a produtos Pixart estão desativadas neste servidor.',
+  'Integration encryption key is not configured':
+    'A chave de cifra das integrações não está configurada no servidor.',
   // Pixart ecosystem registry
   'A Pixart product with this key already exists':
     'Já existe um produto Pixart com esta chave.',
@@ -19,6 +30,21 @@ const MESSAGES: Record<string, string> = {
   'The product address is not valid': 'O endereço do produto não é válido.',
   'The product has no address': 'O produto não tem endereço.',
   'Use a full http(s) address': 'Usa um endereço http(s) completo.',
+  // Workspace two-factor policy
+  'Two-factor authentication is required by this workspace':
+    'Este workspace exige verificação em dois passos. Ativa-a nas Definições para continuar.',
+  'Enable two-factor authentication on your account before requiring it':
+    'Ativa primeiro a verificação em dois passos na tua conta antes de a exigir.',
+  'Two-factor authentication is required by one of your workspaces':
+    'Um dos teus workspaces exige verificação em dois passos, por isso não a podes desativar.',
+  'Use your own recovery codes to recover your account':
+    'Para recuperar a tua própria conta, usa os teus códigos de recuperação.',
+  'This member administers another workspace; a platform administrator must reset their two-factor authentication':
+    'Este membro administra outro workspace: só a administração da plataforma pode repor a verificação dele.',
+  'This member does not use two-factor authentication':
+    'Este membro não usa verificação em dois passos.',
+  'This user does not use two-factor authentication':
+    'Este utilizador não usa verificação em dois passos.',
   // Two-factor authentication
   'Invalid or expired verification code':
     'O código de verificação é inválido ou expirou.',
@@ -671,6 +697,10 @@ const MESSAGES: Record<string, string> = {
 // Messages that carry a value (a name, a status, a model).
 const PATTERNS: [RegExp, (m: RegExpExecArray) => string][] = [
   [
+    /^Scopes must be a subset of: (.+)$/,
+    (m) => `As permissões pedidas têm de estar entre: ${m[1]}.`,
+  ],
+  [
     /^Local AI model '(.+)' is not installed$/,
     (m) => `O modelo de IA local ${m[1]} não está instalado.`,
   ],
@@ -893,6 +923,16 @@ export class ApiMessageError extends Error {
   ) {
     super(message);
   }
+}
+
+/** True when the API refused because the workspace requires two-factor authentication. */
+export function isMfaRequiredError(error: unknown): boolean {
+  return (
+    error instanceof ApiMessageError &&
+    error.status === 403 &&
+    error.message ===
+      MESSAGES['Two-factor authentication is required by this workspace']
+  );
 }
 
 async function readDetail(response: Response): Promise<string | null> {

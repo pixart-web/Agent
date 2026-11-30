@@ -126,3 +126,45 @@ class WorkspaceSettingsUpdate(StrictWorkspaceModel):
     branding: dict[str, object] = Field(default_factory=dict)
     retention_days: int = Field(ge=30, le=3650)
     ai_monthly_token_limit: int | None = Field(default=None, ge=1000, le=1_000_000_000)
+
+
+ComplianceStatus = Literal["not_required", "compliant", "grace", "blocked"]
+
+
+class WorkspaceSecurityPolicyUpdate(StrictWorkspaceModel):
+    mfa_required: bool
+    mfa_grace_days: int = Field(default=7, ge=0, le=30)
+
+
+class MemberSecurityStatus(BaseModel):
+    member_id: UUID
+    user_id: UUID
+    email: str
+    full_name: str
+    role: WorkspaceRole
+    mfa_enabled: bool
+    status: ComplianceStatus
+    deadline: datetime | None
+
+
+class WorkspaceSecurityRead(BaseModel):
+    workspace_id: UUID
+    workspace_name: str
+    mfa_required: bool
+    mfa_grace_days: int
+    mfa_required_since: datetime | None
+    my_status: ComplianceStatus
+    my_deadline: datetime | None
+    can_manage: bool
+    compliant_members: int
+    total_members: int
+    members: list[MemberSecurityStatus] | None = None
+
+
+class SecurityEvent(BaseModel):
+    id: UUID
+    event_type: str
+    actor_email: str | None
+    target_email: str | None
+    details: dict[str, object]
+    created_at: datetime

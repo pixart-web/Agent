@@ -10,6 +10,8 @@ from app.models.user import User
 from app.security import totp
 from app.security.account_tokens import decrypt_secret, encrypt_secret
 from app.security.passwords import verify_password_or_dummy
+from app.workspaces.mfa_policy import workspaces_requiring_mfa
+from app.workspaces.security_service import clear_user_mfa, record_audit
 
 
 class MfaCodeInvalidError(Exception):
@@ -58,6 +60,7 @@ class MfaService:
         user.mfa_enabled_at = utc_now()
         user.mfa_last_used_step = step
         user.mfa_recovery_code_hashes = [totp.hash_recovery_code(item) for item in codes]
+        record_audit(self.session, user.id, "auth.mfa_enabled", "user", user.id, {})
         self.session.commit()
         return codes
 
@@ -77,6 +80,14 @@ class MfaService:
             if digest in remaining:
                 remaining.remove(digest)
                 user.mfa_recovery_code_hashes = remaining
+                record_audit(
+                    self.session,
+                    user.id,
+                    "auth.mfa_recovery_code_used",
+                    "user",
+                    user.id,
+                    {"remaining": len(remaining)},
+                )
                 return True
         return False
 
@@ -85,14 +96,13 @@ class MfaService:
             raise MfaStateError("Two-factor authentication is not enabled")
         if not verify_password_or_dummy(password, user.password_hash):
             raise MfaPasswordInvalidError
+        if workspaces_requiring_mfa(self.session, user.id):
+            raise MfaStateError("Two-factor authentication is required by one of your workspaces")
         if not self.check(user, code):
             self.session.rollback()
             raise MfaCodeInvalidError
-        user.mfa_secret_encrypted = None
-        user.mfa_pending_secret_encrypted = None
-        user.mfa_enabled_at = None
-        user.mfa_last_used_step = None
-        user.mfa_recovery_code_hashes = None
+        clear_user_mfa(user)
+        record_audit(self.session, user.id, "auth.mfa_disabled", "user", user.id, {})
         self.session.commit()
 
     def regenerate_recovery_codes(self, user: User, code: str) -> list[str]:
@@ -103,6 +113,9 @@ class MfaService:
             raise MfaCodeInvalidError
         codes = totp.generate_recovery_codes()
         user.mfa_recovery_code_hashes = [totp.hash_recovery_code(item) for item in codes]
+        record_audit(
+            self.session, user.id, "auth.mfa_recovery_codes_regenerated", "user", user.id, {}
+        )
         self.session.commit()
         return codes
 

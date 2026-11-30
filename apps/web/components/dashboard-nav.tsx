@@ -5,7 +5,11 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import React, { useEffect, useState } from 'react';
 
-import { logout } from '../lib/auth-client';
+import { logout, MFA_REQUIRED_EVENT } from '../lib/auth-client';
+import {
+  getWorkspaceSecurity,
+  type WorkspaceSecurity,
+} from '../lib/workspace-security-client';
 import type { User } from '../lib/auth-types';
 import { listWorkspaces } from '../lib/knowledge-client';
 import { isDesktop } from '../lib/platform';
@@ -125,7 +129,28 @@ export function DashboardNav({ user }: { user: User }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [panelOpen, setPanelOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [security, setSecurity] = useState<WorkspaceSecurity | null>(null);
   const home = isCurrent(pathname, '/dashboard');
+
+  // Workspace two-factor policy: a reminder during the grace period, and when the API refuses
+  // work because the period is over, a trip to Settings to enrol.
+  useEffect(() => {
+    let active = true;
+    getWorkspaceSecurity()
+      .then((value) => {
+        if (active) setSecurity(value);
+      })
+      .catch(() => undefined);
+    function handleRequired() {
+      if (!window.location.pathname.startsWith('/dashboard/settings'))
+        router.replace('/dashboard/settings/?seguranca=verificacao');
+    }
+    window.addEventListener(MFA_REQUIRED_EVENT, handleRequired);
+    return () => {
+      active = false;
+      window.removeEventListener(MFA_REQUIRED_EVENT, handleRequired);
+    };
+  }, [router]);
 
   useEffect(() => {
     setCollapsed(readCollapsed());
@@ -387,6 +412,18 @@ export function DashboardNav({ user }: { user: User }) {
       ) : null}
 
       <span id="kiko-content" className="kiko-content-anchor" tabIndex={-1} />
+
+      {security &&
+      (security.my_status === 'grace' || security.my_status === 'blocked') &&
+      !pathname.startsWith('/dashboard/settings') ? (
+        <p className="workspace-access-notice" role="status">
+          {security.workspace_name} exige verificação em dois passos
+          {security.my_status === 'grace' && security.my_deadline
+            ? ` a partir de ${new Date(security.my_deadline).toLocaleDateString('pt-PT')}`
+            : ''}
+          . <Link href="/dashboard/settings/">Ativar agora</Link>
+        </p>
+      ) : null}
 
       {workspace?.role === 'viewer' && (
         <p className="workspace-access-notice" role="status">

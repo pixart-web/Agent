@@ -56,7 +56,7 @@ from app.models.marketing import (
 )
 from app.models.notification import Notification, NotificationPreference
 from app.models.outbox_event import OutboxEvent
-from app.models.pixart_application import PixartApplication
+from app.models.pixart_application import PixartAppConnection, PixartAppEvent, PixartApplication
 from app.models.plan import Plan
 from app.models.project import (
     Project,
@@ -78,6 +78,8 @@ from app.models.user import User
 
 __all__ = [
     "PixartApplication",
+    "PixartAppConnection",
+    "PixartAppEvent",
     "AgentRun",
     "AccountToken",
     "Agent",

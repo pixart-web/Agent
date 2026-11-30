@@ -10,8 +10,8 @@ Codex, and per-user Gmail access with encrypted OAuth credentials and approved w
 
 ## Architecture
 
-- **Web:** Next.js 15 App Router, React, and TypeScript.
-- **API:** FastAPI on Python 3.12.
+- **Web:** Next.js 16 App Router, React, and TypeScript.
+- **API:** FastAPI on Python 3.15 (3.12+ supported for local development).
 - **Persistence:** SQLAlchemy 2 with explicit sessions and PostgreSQL.
 - **Authentication:** Argon2id passwords, short JWT access tokens, and rotating opaque
   refresh tokens in HttpOnly cookies.
@@ -42,7 +42,8 @@ workflow rules are in [docs/workflow.md](docs/workflow.md); Supervisor behavior 
 ## Requirements
 
 With Docker: Docker Engine/Desktop and Compose v2. Make is optional. Without Docker:
-Node.js 22+, pnpm 11+, Python 3.12+, PostgreSQL 16+, and Redis 7+.
+Node.js 26 LTS (22+ works locally), pnpm 11+, Python 3.12+ (3.15 in production images and CI),
+PostgreSQL 16+, and Redis 7+.
 
 ## Installation
 

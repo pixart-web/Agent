@@ -60,6 +60,27 @@ LOOKUP_OPERATIONS = ("list_", "search", "get_")
 MAX_LOOKUPS = 3
 LOOKUP_RESULT_CHARS = 1_500
 _UUID_FIELDS = {"user_id", "command_id", "correlation_id", "task_id"}
+# Diagnostic tools stay executable but are never offered to the model.
+DIAGNOSTIC_TOOLS = frozenset({"internal.echo"})
+# Tools of a disabled integration would only fail; they are not offered either.
+INTEGRATION_FLAGS = {
+    "github.": "github_integration_enabled",
+    "codex.": "codex_integration_enabled",
+    "email.": "email_integration_enabled",
+    "calendar.": "calendar_integration_enabled",
+}
+
+
+def offerable_definitions(definitions, settings: Settings) -> list:
+    return [
+        item
+        for item in definitions
+        if item.name not in DIAGNOSTIC_TOOLS
+        and all(
+            not item.name.startswith(prefix) or getattr(settings, flag, False)
+            for prefix, flag in INTEGRATION_FLAGS.items()
+        )
+    ]
 
 
 def context_to_payload(context: AgentTaskContext) -> dict[str, object]:
@@ -436,7 +457,9 @@ class AgentRunnerService:
         identifier, tools that require one are left out, so the model has to start with a
         search/list tool instead of inventing ids."""
         allowed = set(context.available_tools)
-        definitions = [item for item in self.tools.definitions() if item.name in allowed]
+        definitions = offerable_definitions(
+            [item for item in self.tools.definitions() if item.name in allowed], self.settings
+        )
         known_ids = UUID_PATTERN.search(
             " ".join(
                 [

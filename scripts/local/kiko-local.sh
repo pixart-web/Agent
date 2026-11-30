@@ -30,6 +30,7 @@
 #   ai-eval           evaluate every AI flow with the real local model (slow, minutes)
 #   idor-sweep        cross-tenant authorization sweep over every API operation with an id
 #   perf              bounded latency/concurrency probe of the main API endpoints
+#   restore-drill     backup kiko_local, restore into kiko_restore_test, verify on a second API (:8100)
 #   startup [runs]    cold-start the installed /Applications/Kiko.app N times (default 5); median/p95
 #   open-link <url>   open an emailed http://localhost:3000/... link in the Kiko macOS app
 #   accounts          create temporary acceptance accounts (owner + every role) -> ~/.kiko-local/test-accounts.txt
@@ -502,10 +503,11 @@ cmd_desktop_e2e() {
 }
 
 cmd_startup() {
-  local runs="${1:-5}" app="/Applications/Kiko.app" log="$HOME/Library/Logs/pt.pixart.kiko/startup.jsonl"
-  [ -d "$app" ] || die "Kiko is not installed in /Applications"
+  local runs="${1:-5}" app="${KIKO_APP:-/Applications/Kiko.app}" log="$HOME/Library/Logs/pt.pixart.kiko/startup.jsonl"
+  [ -d "$app" ] || die "Kiko app bundle not found: $app"
   # Never touch a Kiko the owner is using: the benchmark quits the app between runs.
-  pgrep -f "$app/Contents/MacOS/kiko-desktop" >/dev/null && die "quit the Kiko app first (the benchmark opens and quits it)"
+  # Any Kiko (same bundle id) would receive the launches instead of $app.
+  pgrep -f "/Contents/MacOS/kiko-desktop" >/dev/null && die "quit every Kiko app first (the benchmark opens and quits it)"
   local before=0 i
   [ -f "$log" ] && before=$(wc -l <"$log" | tr -d ' ')
   for i in $(seq 1 "$runs"); do
@@ -578,9 +580,10 @@ case "${1:-}" in
   ai-eval) cmd_ai_eval ;;
   idor-sweep) cmd_idor_sweep ;;
   perf) cmd_perf ;;
+  restore-drill) init_home; REPO="$REPO" H="$H" PY="$PY" PG_BIN="$PG_BIN" PG_PORT="$PG_PORT" "$REPO/scripts/local/kiko_restore_drill.sh" ;;
   startup) shift; cmd_startup "$@" ;;
   open-link) shift; cmd_open_link "$@" ;;
   psql) init_home; pg_env; exec "$PG_BIN/psql" -h 127.0.0.1 -p "$PG_PORT" -U kiko_local kiko_local ;;
   env) cmd_env ;;
-  *) sed -n '2,34p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+  *) sed -n '2,35p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac
