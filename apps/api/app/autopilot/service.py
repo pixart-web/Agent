@@ -62,6 +62,7 @@ from app.models.autopilot import (
 from app.models.client_management import CrmClient
 from app.models.knowledge import WorkspaceMember
 from app.models.marketing import (
+    MarketingAsset,
     MarketingCampaign,
     MarketingContent,
     MarketingContentHistory,
@@ -335,6 +336,58 @@ class AutopilotService:
         self.session.commit()
         return job
 
+    def start_image_job(
+        self, actor: Actor, content_id: UUID, payload: dict[str, object]
+    ) -> AutopilotJob:
+        self._require_editor(actor)
+        content = self._content(actor, content_id)
+        if not self.settings.ai_image_model:
+            raise AutopilotConflict("Local image generation is not configured")
+        running = self.session.scalar(
+            select(func.count(AutopilotJob.id)).where(
+                AutopilotJob.workspace_id == actor.workspace_id,
+                AutopilotJob.kind == "image_generation",
+                AutopilotJob.status.in_(("queued", "running")),
+            )
+        )
+        if running:
+            raise AutopilotConflict("An image is already being generated; wait for it to finish")
+        job = AutopilotJob(
+            workspace_id=actor.workspace_id,
+            user_id=actor.user_id,
+            brand_id=content.brand_id,
+            kind="image_generation",
+            status="queued",
+            input_payload={**payload, "content_id": str(content.id)},
+        )
+        self.session.add(job)
+        self.session.commit()
+        return job
+
+    def content_assets(self, actor: Actor, content_id: UUID) -> list[MarketingAsset]:
+        content = self._content(actor, content_id)
+        return list(
+            self.session.scalars(
+                select(MarketingAsset)
+                .where(MarketingAsset.content_id == content.id)
+                .order_by(MarketingAsset.created_at.desc())
+            )
+        )
+
+    def asset(self, actor: Actor, asset_id: UUID) -> MarketingAsset:
+        asset = self.session.scalar(
+            select(MarketingAsset)
+            .join(MarketingContent, MarketingContent.id == MarketingAsset.content_id)
+            .join(MarketingCampaign, MarketingCampaign.id == MarketingContent.campaign_id)
+            .where(
+                MarketingAsset.id == asset_id,
+                MarketingCampaign.workspace_id == actor.workspace_id,
+            )
+        )
+        if asset is None:
+            raise AutopilotNotFound("Asset was not found")
+        return asset
+
     def start_generation(self, actor: Actor, value: GenerationRequest) -> AutopilotJob:
         if value.campaign_id is not None:
             self._campaign(actor, value.campaign_id)
@@ -375,9 +428,17 @@ class AutopilotService:
                 result = self._generate(job, provider)
             elif job.kind == "recommendations":
                 result = self._recommend(job, provider)
+            elif job.kind == "email_triage":
+                from app.productivity.service import ProductivityService  # noqa: PLC0415
+
+                result = ProductivityService(self.session).run_triage(job, provider)
+            elif job.kind == "image_generation":
+                from app.autopilot.images import generate_images  # noqa: PLC0415
+
+                result = generate_images(self, job)
             else:
                 result = self._report(job, provider)
-        except (AIError, AutopilotError, ValueError) as error:
+        except (AIError, AutopilotError, ValueError, OSError) as error:
             self.session.rollback()
             job = self.session.get(AutopilotJob, job_id)
             job.status = "failed"

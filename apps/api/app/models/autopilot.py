@@ -241,7 +241,8 @@ class AutopilotJob(Base):
     __tablename__ = "autopilot_jobs"
     __table_args__ = (
         CheckConstraint(
-            "kind IN ('content_generation', 'recommendations', 'report')",
+            "kind IN ('content_generation', 'recommendations', 'report', 'email_triage', "
+            "'image_generation')",
             name="ck_autopilot_job_kind",
         ),
         CheckConstraint(

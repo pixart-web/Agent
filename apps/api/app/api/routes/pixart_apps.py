@@ -236,3 +236,49 @@ async def receive_pixart_event(
     except ConnectionError_ as error:
         raise _connection_error(error) from error
     return {"stored": stored, "duplicate": not stored}
+
+
+@router.post("/pixart-embedded/{connection_id}/requests", status_code=status.HTTP_202_ACCEPTED)
+async def embedded_request(
+    connection_id: UUID,
+    request: Request,
+    db: Annotated[Session, Depends(get_db)],
+) -> dict[str, object]:
+    """Kiko Embedded: a connected Pixart product asks Kiko to do something. Signed like
+    events (X-Pixart-Timestamp, X-Pixart-Signature); idempotent on `request_id`."""
+    body = await request.body()
+    try:
+        item, created = PixartConnectionService(db).embedded_request(
+            connection_id,
+            request.headers.get("X-Pixart-Timestamp"),
+            request.headers.get("X-Pixart-Signature"),
+            body,
+        )
+    except EventRejectedError as error:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, detail=str(error)) from error
+    except ConnectionError_ as error:
+        raise _connection_error(error) from error
+    return {
+        "request_id": item.request_id,
+        "command_id": str(item.command_id) if item.command_id else None,
+        "duplicate": not created,
+    }
+
+
+@router.get("/pixart-embedded/{connection_id}/requests/{request_id}")
+def embedded_request_status(
+    connection_id: UUID,
+    request_id: str,
+    request: Request,
+    db: Annotated[Session, Depends(get_db)],
+) -> dict[str, object]:
+    """Status of an embedded request. The signature covers the request id as the body."""
+    try:
+        return PixartConnectionService(db).embedded_status(
+            connection_id,
+            request_id[:128],
+            request.headers.get("X-Pixart-Timestamp"),
+            request.headers.get("X-Pixart-Signature"),
+        )
+    except EventRejectedError as error:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, detail=str(error)) from error

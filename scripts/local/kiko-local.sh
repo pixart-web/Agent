@@ -113,6 +113,8 @@ init_home() {
 # AI_LOCAL_MODEL=gemma4:12b-it-qat
 # AI_LOCAL_STRUCTURED_MODE=native_schema   # use "prompted" for models without schema support
 # AI_REQUEST_TIMEOUT_SECONDS=180
+AI_IMAGE_MODEL=${KIKO_LOCAL_AI_IMAGE_MODEL:-x/flux2-klein}
+MEDIA_STORAGE_DIR=$H/media
 EOF
     chmod 600 "$OVERRIDES"
   fi

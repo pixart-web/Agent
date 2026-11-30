@@ -7,10 +7,12 @@ from sqlalchemy.orm import Session
 from app.core.time import utc_now
 from app.models.approval_request import ApprovalRequest
 from app.models.automation import Automation, AutomationRun
+from app.models.autopilot import SocialPost
 from app.models.command import Command
 from app.models.integration_account import IntegrationAccount
 from app.models.notification import Notification, NotificationPreference
 from app.models.plan import Plan
+from app.models.productivity import Reminder
 from app.models.task import Task
 from app.models.task_execution import TaskExecution
 from app.models.workflow_enums import ApprovalStatus, IntegrationAccountStatus, TaskExecutionStatus
@@ -26,6 +28,8 @@ DEFAULT_KINDS = [
     "execution_failed",
     "integration_disconnected",
     "automation_failed",
+    "reminder_due",
+    "publication_pending",
 ]
 
 
@@ -196,6 +200,47 @@ class NotificationService:
                     created_at=item.updated_at,
                 )
                 for item in accounts
+            )
+        if "reminder_due" in kinds:
+            reminders = self.session.scalars(
+                select(Reminder).where(
+                    Reminder.workspace_id == workspace_id,
+                    Reminder.user_id == user_id,
+                    Reminder.status == "pending",
+                    Reminder.remind_at <= utc_now(),
+                )
+            ).all()
+            for reminder in reminders:
+                reminder.status = "notified"
+                events.append(
+                    dict(
+                        event_key=f"reminder:{reminder.id}",
+                        kind="reminder_due",
+                        title="Lembrete",
+                        body=reminder.title,
+                        href=reminder.href or "/dashboard",
+                        created_at=reminder.remind_at,
+                    )
+                )
+            if reminders:
+                self.session.commit()
+        if "publication_pending" in kinds:
+            posts = self.session.execute(
+                select(SocialPost.id, SocialPost.created_at).where(
+                    SocialPost.workspace_id == workspace_id,
+                    SocialPost.status == "pending_approval",
+                )
+            )
+            events.extend(
+                dict(
+                    event_key=f"publication:{item.id}",
+                    kind="publication_pending",
+                    title="Publicação à espera de aprovação",
+                    body="Uma publicação nas redes sociais aguarda decisão.",
+                    href="/dashboard/marketing/autopilot",
+                    created_at=item.created_at,
+                )
+                for item in posts
             )
         for event in events:
             self.session.add(Notification(user_id=user_id, workspace_id=workspace_id, **event))

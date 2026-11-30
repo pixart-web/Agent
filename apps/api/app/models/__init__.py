@@ -66,6 +66,14 @@ from app.models.notification import Notification, NotificationPreference
 from app.models.outbox_event import OutboxEvent
 from app.models.pixart_application import PixartAppConnection, PixartAppEvent, PixartApplication
 from app.models.plan import Plan
+from app.models.productivity import (
+    CrmProposal,
+    EmailTriage,
+    EmbeddedRequest,
+    Reminder,
+    WorkspaceTeam,
+    WorkspaceTeamMember,
+)
 from app.models.project import (
     Project,
     ProjectActivity,
@@ -85,6 +93,12 @@ from app.models.transactional_email import TransactionalEmailOutbox
 from app.models.user import User
 
 __all__ = [
+    "CrmProposal",
+    "EmailTriage",
+    "EmbeddedRequest",
+    "Reminder",
+    "WorkspaceTeam",
+    "WorkspaceTeamMember",
     "AdCampaign",
     "AutopilotJob",
     "MarketingBrand",

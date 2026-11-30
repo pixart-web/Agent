@@ -208,6 +208,7 @@ class CrmOpportunity(Base):
     probability: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="open", index=True)
     expected_close_on: Mapped[date | None] = mapped_column(Date)
+    next_follow_up_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
     created_by_action_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("task_actions.id", ondelete="SET NULL"), unique=True
     )
