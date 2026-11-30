@@ -2511,3 +2511,235 @@ main select:not([class]) {
 .pixart-connection p {
   margin: 0;
 }
+
+/* Marketing Autopilot ------------------------------------------------------------------ */
+.autopilot-notice {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border: 1px solid rgba(255, 153, 95, 0.35);
+  border-radius: var(--radius-control);
+  background: var(--accent-soft);
+  color: var(--ink);
+  max-width: 80ch;
+}
+
+.autopilot-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 18px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: calc(var(--radius-control) + 4px);
+  background: var(--kiko-surface);
+  width: fit-content;
+  max-width: 100%;
+}
+
+.autopilot-tabs button {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  padding: 8px 14px;
+  border-radius: var(--radius-control);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.autopilot-tabs button.is-active {
+  background: var(--kiko-surface-3);
+  color: var(--ink);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+.autopilot-panel {
+  display: grid;
+  gap: 18px;
+}
+
+.autopilot-form {
+  max-width: 760px;
+}
+
+.autopilot-inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+}
+
+.autopilot-inline > label {
+  flex: 1 1 160px;
+}
+
+.autopilot-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  padding: 10px 14px;
+}
+
+.autopilot-choices legend {
+  color: var(--muted);
+  padding: 0 6px;
+}
+
+.autopilot-choices label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+}
+
+.autopilot-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.autopilot-meta {
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.autopilot-profile {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px 24px;
+  margin: 0;
+}
+
+.autopilot-profile dt {
+  color: var(--muted);
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.autopilot-profile dd {
+  margin: 4px 0 0;
+  white-space: pre-line;
+}
+
+.autopilot-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.autopilot-swatches span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.autopilot-swatches i {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  border: 1px solid var(--kiko-line-strong);
+}
+
+.autopilot-list {
+  display: grid;
+  gap: 8px;
+  padding-left: 18px;
+}
+
+.autopilot-list li button {
+  margin-left: 10px;
+}
+
+.autopilot-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 14px;
+}
+
+.autopilot-card {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+
+.autopilot-card header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.autopilot-body {
+  white-space: pre-line;
+}
+
+.autopilot-slides {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.autopilot-tags {
+  color: var(--kiko-blue);
+  word-break: break-word;
+}
+
+.autopilot-error {
+  color: var(--offline);
+}
+
+.autopilot-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 640px;
+}
+
+.autopilot-table th,
+.autopilot-table td {
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.autopilot-table th {
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.autopilot-table td button {
+  margin: 0 6px 6px 0;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.autopilot-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 12px;
+}
+
+.autopilot-kpis article {
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--kiko-surface);
+}
+
+.autopilot-kpis strong {
+  display: block;
+  margin-top: 6px;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.autopilot-report {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
