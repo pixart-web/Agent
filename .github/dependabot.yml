@@ -10,6 +10,11 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    ignore:
+      # eslint-config-next's plugins (eslint-plugin-react 7.x) do not load on ESLint 10 yet.
+      # Remove this once eslint-config-next supports ESLint 10.
+      - dependency-name: eslint
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: docker
     directory: /apps/api
     schedule:
