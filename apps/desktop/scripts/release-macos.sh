@@ -70,7 +70,7 @@ cat > "$DMG.provenance.json" <<JSON
   "built_at": "$(date -u +%FT%TZ)",
   "builder": {"os": "$(sw_vers -productVersion)", "arch": "$(uname -m)",
               "node": "$(node --version)", "rustc": "$(rustc --version | awk '{print $2}')",
-              "tauri_cli": "$(cd "$HERE" && pnpm exec tauri --version | awk '{print $2}')"},
+              "tauri_cli": "$(node -p "require('$HERE/node_modules/@tauri-apps/cli/package.json').version")"},
   "artifact": {"file": "$(basename "$DMG")", "bytes": $(stat -f %z "$DMG"), "sha256": "$SHA"},
   "signing": "$SIGNING",
   "hardened_runtime": true,
@@ -82,3 +82,5 @@ echo "DMG:        $DMG"
 echo "SHA-256:    $SHA"
 echo "Signing:    $SIGNING; notarised: $NOTARISED"
 [ "$NOTARISED" = true ] || echo "INTERNAL RELEASE CANDIDATE - not Developer ID signed / not notarised"
+
+python3 -c "import json,sys; json.load(open(sys.argv[1]))" "$DMG.provenance.json" || { echo "provenance file is not valid JSON" >&2; exit 1; }

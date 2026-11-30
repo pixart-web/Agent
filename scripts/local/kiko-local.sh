@@ -503,10 +503,11 @@ cmd_desktop_e2e() {
 }
 
 cmd_startup() {
-  local runs="${1:-5}" app="/Applications/Kiko.app" log="$HOME/Library/Logs/pt.pixart.kiko/startup.jsonl"
-  [ -d "$app" ] || die "Kiko is not installed in /Applications"
+  local runs="${1:-5}" app="${KIKO_APP:-/Applications/Kiko.app}" log="$HOME/Library/Logs/pt.pixart.kiko/startup.jsonl"
+  [ -d "$app" ] || die "Kiko app bundle not found: $app"
   # Never touch a Kiko the owner is using: the benchmark quits the app between runs.
-  pgrep -f "$app/Contents/MacOS/kiko-desktop" >/dev/null && die "quit the Kiko app first (the benchmark opens and quits it)"
+  # Any Kiko (same bundle id) would receive the launches instead of $app.
+  pgrep -f "/Contents/MacOS/kiko-desktop" >/dev/null && die "quit every Kiko app first (the benchmark opens and quits it)"
   local before=0 i
   [ -f "$log" ] && before=$(wc -l <"$log" | tr -d ' ')
   for i in $(seq 1 "$runs"); do
