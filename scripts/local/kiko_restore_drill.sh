@@ -65,6 +65,14 @@ log "5 schema on the copy"
 (cd "$REPO/apps/api" && DATABASE_URL="$DST_URL" "$PY" -m alembic current 2>/dev/null | tail -1 | tee -a "$OUT/drill.log")
 (cd "$REPO/apps/api" && DATABASE_URL="$DST_URL" "$PY" -m alembic check 2>&1 | tail -1 | tee -a "$OUT/drill.log")
 
+# The venv's python is a launcher that re-executes Homebrew's Python.app, so the PID written by
+# `$!` is not the server: stop the copy by the PID file *and* by whoever listens on :8100.
+stop_copy() {
+  [ -f "$OUT/api-copy.pid" ] && kill "$(cat "$OUT/api-copy.pid")" 2>/dev/null || true
+  for pid in $(lsof -nP -ti tcp:8100 -sTCP:LISTEN 2>/dev/null); do kill "$pid" 2>/dev/null || true; done
+}
+trap stop_copy EXIT
+
 log "6 second API on :8100 against the copy"
 REDIS_COPY="${REDIS_URL%/*}/9"
 (cd "$REPO/apps/api" && DATABASE_URL="$DST_URL" REDIS_URL="$REDIS_COPY" \
@@ -77,7 +85,7 @@ PASSWORD=$(awk '$1=="owner"{print $3}' "$H/test-accounts.txt")
 LOGIN=$(curl -s -H 'Content-Type: application/json' -H "Origin: http://localhost:3000" \
   -d "{\"email\":\"$EMAIL\",\"password\":\"$PASSWORD\"}" http://127.0.0.1:8100/api/v1/auth/login)
 TOKEN=$("$PY" -c 'import json,sys; print(json.loads(sys.argv[1]).get("access_token",""))' "$LOGIN")
-[ -n "$TOKEN" ] || { log "FAIL sign-in on the restored copy"; kill "$(cat "$OUT/api-copy.pid")"; exit 1; }
+[ -n "$TOKEN" ] || { log "FAIL sign-in on the restored copy"; exit 1; }
 ME=$(curl -s -H "Authorization: Bearer $TOKEN" http://127.0.0.1:8100/api/v1/auth/me)
 WS=$(curl -s -H "Authorization: Bearer $TOKEN" http://127.0.0.1:8100/api/v1/workspaces/settings)
 "$PY" - "$ME" "$WS" <<'PYEOF' | tee -a "$OUT/drill.log"
@@ -86,7 +94,7 @@ me, ws = json.loads(sys.argv[1]), json.loads(sys.argv[2])
 print(f"   signed in on the copy as the owner test account; workspace '{ws.get('name')}' with {len(ws.get('members', []))} members")
 PYEOF
 t5=$(now)
-kill "$(cat "$OUT/api-copy.pid")" 2>/dev/null || true
+stop_copy
 
 "$PY" - "$t0" "$t1" "$t2" "$t3" "$t4" "$t5" "$OUT/kiko.dump" <<'PYEOF' | tee -a "$OUT/drill.log"
 import os, sys
