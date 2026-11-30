@@ -342,116 +342,120 @@ export function PublisherPanel({
             </div>
           )}
         </div>
-        <div
-          className="table-scroll"
-          role="region"
-          aria-label="Publicações"
-          tabIndex={0}
-        >
-          <table className="autopilot-table">
-            <thead>
-              <tr>
-                <th>Conteúdo</th>
-                <th>Conta</th>
-                <th>Hora</th>
-                <th>Estado</th>
-                <th>Ações</th>
-              </tr>
-            </thead>
-            <tbody>
-              {posts.map((item) => (
-                <tr key={item.id}>
-                  <td>{item.content_title}</td>
-                  <td>
-                    {item.account_name}
-                    {item.provider === 'simulation' && ' (simulação)'}
-                  </td>
-                  <td>
-                    {new Date(item.scheduled_for).toLocaleString('pt-PT')}
-                  </td>
-                  <td>
-                    {POST_STATUS[item.status]}
-                    {item.error_message && (
-                      <span className="autopilot-error">
-                        {' '}
-                        · {item.error_message}
-                      </span>
-                    )}
-                    {item.permalink?.startsWith('https://') && (
-                      <>
-                        {' '}
-                        ·{' '}
-                        <a
-                          href={item.permalink}
-                          target="_blank"
-                          rel="noreferrer"
-                        >
-                          ver
-                        </a>
-                      </>
-                    )}
-                  </td>
-                  <td>
-                    {access.manage && item.status === 'pending_approval' && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            run(
-                              () => autopilot.decidePosts([item.id], 'approve'),
-                              'A aprovação falhou.',
-                            )
-                          }
-                        >
-                          Aprovar
-                        </button>
+        {posts.length > 0 && (
+          <div
+            className="table-scroll"
+            role="region"
+            aria-label="Publicações"
+            tabIndex={0}
+          >
+            <table className="autopilot-table">
+              <thead>
+                <tr>
+                  <th>Conteúdo</th>
+                  <th>Conta</th>
+                  <th>Hora</th>
+                  <th>Estado</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody>
+                {posts.map((item) => (
+                  <tr key={item.id}>
+                    <td>{item.content_title}</td>
+                    <td>
+                      {item.account_name}
+                      {item.provider === 'simulation' && ' (simulação)'}
+                    </td>
+                    <td>
+                      {new Date(item.scheduled_for).toLocaleString('pt-PT')}
+                    </td>
+                    <td>
+                      {POST_STATUS[item.status]}
+                      {item.error_message && (
+                        <span className="autopilot-error">
+                          {' '}
+                          · {item.error_message}
+                        </span>
+                      )}
+                      {item.permalink?.startsWith('https://') && (
+                        <>
+                          {' '}
+                          ·{' '}
+                          <a
+                            href={item.permalink}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            ver
+                          </a>
+                        </>
+                      )}
+                    </td>
+                    <td>
+                      {access.manage && item.status === 'pending_approval' && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              run(
+                                () =>
+                                  autopilot.decidePosts([item.id], 'approve'),
+                                'A aprovação falhou.',
+                              )
+                            }
+                          >
+                            Aprovar
+                          </button>
+                          <button
+                            type="button"
+                            className="secondary-button"
+                            onClick={() =>
+                              run(
+                                () =>
+                                  autopilot.decidePosts([item.id], 'reject'),
+                                'Não foi possível rejeitar.',
+                              )
+                            }
+                          >
+                            Rejeitar
+                          </button>
+                        </>
+                      )}
+                      {access.manage && item.status === 'approved' && (
                         <button
                           type="button"
                           className="secondary-button"
                           onClick={() =>
                             run(
-                              () => autopilot.decidePosts([item.id], 'reject'),
-                              'Não foi possível rejeitar.',
+                              () => autopilot.decidePosts([item.id], 'cancel'),
+                              'Não foi possível cancelar.',
                             )
                           }
                         >
-                          Rejeitar
+                          Cancelar
                         </button>
-                      </>
-                    )}
-                    {access.manage && item.status === 'approved' && (
-                      <button
-                        type="button"
-                        className="secondary-button"
-                        onClick={() =>
-                          run(
-                            () => autopilot.decidePosts([item.id], 'cancel'),
-                            'Não foi possível cancelar.',
-                          )
-                        }
-                      >
-                        Cancelar
-                      </button>
-                    )}
-                    {access.manage && item.status === 'failed' && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          run(
-                            () => autopilot.decidePosts([item.id], 'retry'),
-                            'Não foi possível repetir.',
-                          )
-                        }
-                      >
-                        Tentar de novo
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                      )}
+                      {access.manage && item.status === 'failed' && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            run(
+                              () => autopilot.decidePosts([item.id], 'retry'),
+                              'Não foi possível repetir.',
+                            )
+                          }
+                        >
+                          Tentar de novo
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
         {posts.length === 0 && (
           <p className="empty-state">Ainda não há publicações.</p>
         )}

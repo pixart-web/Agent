@@ -32,6 +32,7 @@ export function TodayPanel({ editable }: { editable: boolean }) {
   const [error, setError] = useState('');
   const [title, setTitle] = useState('');
   const [when, setWhen] = useState(inOneHour);
+  const [notice, setNotice] = useState('');
 
   const refresh = useCallback(async () => {
     try {
@@ -173,12 +174,17 @@ export function TodayPanel({ editable }: { editable: boolean }) {
               </li>
             ))}
           </ul>
+          {notice && (
+            <p role="status" className="autopilot-meta">
+              {notice}
+            </p>
+          )}
           {plan.reminders.length === 0 && (
             <p className="autopilot-meta">Sem lembretes para hoje.</p>
           )}
           {editable && (
             <form
-              className="autopilot-inline"
+              className="workflow-form autopilot-inline"
               onSubmit={async (event) => {
                 event.preventDefault();
                 setError('');
@@ -186,6 +192,9 @@ export function TodayPanel({ editable }: { editable: boolean }) {
                   await productivity.addReminder(
                     title,
                     new Date(when).toISOString(),
+                  );
+                  setNotice(
+                    `Lembrete “${title}” marcado para ${new Date(when).toLocaleString('pt-PT')}.`,
                   );
                   setTitle('');
                   await refresh();

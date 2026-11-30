@@ -179,72 +179,74 @@ export function ProposalsPanel({
           <button>Registar proposta</button>
         </form>
       )}
-      <div
-        className="table-scroll"
-        role="region"
-        aria-label="Propostas"
-        tabIndex={0}
-      >
-        <table className="autopilot-table">
-          <thead>
-            <tr>
-              <th>Proposta</th>
-              <th>Cliente</th>
-              <th>Valor</th>
-              <th>Estado</th>
-              <th>Follow-up</th>
-              <th>Ações</th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((item) => (
-              <tr key={item.id}>
-                <td>{item.title}</td>
-                <td>{names[item.client_id] || '—'}</td>
-                <td>{euro(item.amount, item.currency)}</td>
-                <td>{PROPOSAL_STATUS[item.status]}</td>
-                <td>
-                  {item.follow_up_at
-                    ? new Date(item.follow_up_at).toLocaleString('pt-PT')
-                    : '—'}
-                </td>
-                <td>
-                  {editable &&
-                    NEXT[item.status].map(([target, text]) => (
-                      <button
-                        type="button"
-                        className={
-                          target === 'sent' || target === 'accepted'
-                            ? ''
-                            : 'secondary-button'
-                        }
-                        key={target}
-                        onClick={async () => {
-                          setError('');
-                          try {
-                            await productivity.updateProposal(item.id, {
-                              status: target,
-                            });
-                            await refresh();
-                          } catch (failure) {
-                            setError(
-                              failureMessage(
-                                failure,
-                                'Não foi possível atualizar.',
-                              ),
-                            );
-                          }
-                        }}
-                      >
-                        {text}
-                      </button>
-                    ))}
-                </td>
+      {items.length > 0 && (
+        <div
+          className="table-scroll"
+          role="region"
+          aria-label="Propostas"
+          tabIndex={0}
+        >
+          <table className="autopilot-table">
+            <thead>
+              <tr>
+                <th>Proposta</th>
+                <th>Cliente</th>
+                <th>Valor</th>
+                <th>Estado</th>
+                <th>Follow-up</th>
+                <th>Ações</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {items.map((item) => (
+                <tr key={item.id}>
+                  <td>{item.title}</td>
+                  <td>{names[item.client_id] || '—'}</td>
+                  <td>{euro(item.amount, item.currency)}</td>
+                  <td>{PROPOSAL_STATUS[item.status]}</td>
+                  <td>
+                    {item.follow_up_at
+                      ? new Date(item.follow_up_at).toLocaleString('pt-PT')
+                      : '—'}
+                  </td>
+                  <td>
+                    {editable &&
+                      NEXT[item.status].map(([target, text]) => (
+                        <button
+                          type="button"
+                          className={
+                            target === 'sent' || target === 'accepted'
+                              ? ''
+                              : 'secondary-button'
+                          }
+                          key={target}
+                          onClick={async () => {
+                            setError('');
+                            try {
+                              await productivity.updateProposal(item.id, {
+                                status: target,
+                              });
+                              await refresh();
+                            } catch (failure) {
+                              setError(
+                                failureMessage(
+                                  failure,
+                                  'Não foi possível atualizar.',
+                                ),
+                              );
+                            }
+                          }}
+                        >
+                          {text}
+                        </button>
+                      ))}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
       {items.length === 0 && (
         <p className="empty-state">Ainda não há propostas registadas.</p>
       )}

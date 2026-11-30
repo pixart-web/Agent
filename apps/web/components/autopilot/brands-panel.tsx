@@ -54,12 +54,14 @@ function formFrom(brand: Brand): Record<string, string> {
 
 export function BrandsPanel({
   brands,
+  loaded,
   brand,
   access,
   onChanged,
   onSelect,
 }: {
   brands: Brand[];
+  loaded: boolean;
   brand: Brand | null;
   access: Access;
   onChanged: (select?: string) => Promise<void>;
@@ -84,8 +86,8 @@ export function BrandsPanel({
   }, [brand]);
 
   useEffect(() => {
-    if (brands.length === 0 && access.edit) setMode('new');
-  }, [brands.length, access.edit]);
+    if (loaded && brands.length === 0 && access.edit) setMode('new');
+  }, [loaded, brands.length, access.edit]);
 
   async function save(event: FormEvent) {
     event.preventDefault();
