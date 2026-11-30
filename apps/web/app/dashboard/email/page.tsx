@@ -10,6 +10,8 @@ import {
   listEmailMessages,
 } from '../../../lib/workflow-client';
 import { useAuthenticatedUser } from '../../../lib/use-authenticated-user';
+import { EmailTriagePanel } from '../../../components/email-triage-panel';
+import { canEdit, useWorkspaceAccess } from '../../../lib/workspace-access';
 
 export default function EmailInboxPage() {
   const { user, loading } = useAuthenticatedUser();
@@ -17,6 +19,7 @@ export default function EmailInboxPage() {
   const [accountId, setAccountId] = useState('');
   const [messages, setMessages] = useState<EmailMessageSummary[]>([]);
   const [error, setError] = useState('');
+  const { role } = useWorkspaceAccess();
 
   useEffect(() => {
     if (!user) return;
@@ -34,7 +37,7 @@ export default function EmailInboxPage() {
   }, [accountId]);
 
   if (loading || !user)
-    return <main className="loading-page">Loading inbox&</main>;
+    return <main className="loading-page">A carregar a caixa de entrada…</main>;
 
   return (
     <main>
@@ -61,6 +64,15 @@ export default function EmailInboxPage() {
         </select>
       </section>
       {error && <p className="workflow-alert">{error}</p>}
+      {accountId && (
+        <EmailTriagePanel accountId={accountId} editable={canEdit(role)} />
+      )}
+      {accounts.length === 0 && (
+        <p className="empty-state">
+          Ligue uma conta de email nas Integrações para o Kiko poder fazer a
+          triagem da caixa de entrada.
+        </p>
+      )}
       <section className="workflow-panel">
         {messages.map((message) => (
           <Link
@@ -73,9 +85,9 @@ export default function EmailInboxPage() {
             }
             key={message.id}
           >
-            <p className="eyebrow">{message.unread ? 'Unread' : 'Read'}</p>
+            <p className="eyebrow">{message.unread ? 'Por ler' : 'Lida'}</p>
             <h3>{message.subject}</h3>
-            <p>From: {message.sender.name || message.sender.address}</p>
+            <p>De: {message.sender.name || message.sender.address}</p>
             <p>{message.snippet}</p>
           </Link>
         ))}

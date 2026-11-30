@@ -182,8 +182,10 @@ def fetch_inbox(
             "id": message.id,
             "thread_id": message.thread_id,
             "subject": message.subject,
-            "sender": str(
-                message.sender.email if hasattr(message.sender, "email") else message.sender
+            "sender": (
+                f"{message.sender.name} <{message.sender.address}>"
+                if message.sender.name
+                else str(message.sender.address)
             ),
             "received_at": message.sent_at.isoformat() if message.sent_at else None,
             "snippet": message.snippet,

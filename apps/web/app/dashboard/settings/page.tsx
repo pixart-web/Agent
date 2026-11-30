@@ -5,7 +5,9 @@ import { useRouter } from 'next/navigation';
 
 import { DashboardNav } from '../../../components/dashboard-nav';
 import { MfaSettings } from '../../../components/mfa-settings';
+import { TeamsPanel } from '../../../components/teams-panel';
 import { WorkspaceSecurityPanel } from '../../../components/workspace-security-panel';
+import { canManage } from '../../../lib/workspace-access';
 import { isMfaRequiredError } from '../../../lib/api-messages';
 import {
   AuthClientError,
@@ -390,6 +392,12 @@ export default function SettingsPage() {
       )}
       <MfaSettings />
       <WorkspaceSecurityPanel />
+      {workspace && (
+        <TeamsPanel
+          members={workspace.members}
+          canManage={canManage(workspace.role)}
+        />
+      )}
       <section className="workflow-panel settings-sessions">
         <div className="workflow-panel__heading">
           <h2>Sessões ativas</h2>

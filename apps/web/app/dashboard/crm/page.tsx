@@ -28,7 +28,13 @@ import {
 } from '../../../lib/workflow-client';
 import type { CrmImportPreview } from '../../../lib/workflow-client';
 import { useAuthenticatedUser } from '../../../lib/use-authenticated-user';
-import { CanEdit, EditFieldset } from '../../../lib/workspace-access';
+import { ProposalsPanel } from '../../../components/proposals-panel';
+import {
+  CanEdit,
+  canEdit,
+  EditFieldset,
+  useWorkspaceAccess,
+} from '../../../lib/workspace-access';
 import { label } from '../../../lib/labels';
 import { failureMessage } from '../../../lib/api-messages';
 
@@ -36,6 +42,7 @@ export default function CrmPage() {
   const { user, loading } = useAuthenticatedUser();
   const [query, setQuery] = useState('');
   const [clients, setClients] = useState<CrmClient[]>([]);
+  const { role } = useWorkspaceAccess();
   const [contacts, setContacts] = useState<CrmContact[]>([]);
   const [organizations, setOrganizations] = useState<CrmOrganization[]>([]);
   const [pipelines, setPipelines] = useState<CrmPipeline[]>([]);
@@ -462,6 +469,13 @@ export default function CrmPage() {
           </div>
         )}
       </section>
+      <ProposalsPanel
+        editable={canEdit(role)}
+        clients={clients.map((client) => ({
+          id: client.id,
+          name: client.organization.name,
+        }))}
+      />
       <section className="workflow-panel">
         <h2>Clientes</h2>
         <div className="agent-grid">

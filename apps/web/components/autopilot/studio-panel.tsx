@@ -14,6 +14,7 @@ import {
 import { label } from '../../lib/labels';
 import { useAutopilotJob } from '../../lib/use-autopilot-job';
 import type { Access } from './brands-panel';
+import { ContentImages } from './content-images';
 
 const STATUS_FILTERS = [
   ['', 'Todos'],
@@ -328,6 +329,9 @@ export function StudioPanel({
                   <p>{item.media_brief}</p>
                 </details>
               )}
+              {['post', 'carousel', 'story', 'reel', 'ad'].includes(
+                item.format,
+              ) && <ContentImages contentId={item.id} editable={access.edit} />}
               {item.scheduled_for && (
                 <p className="autopilot-meta">
                   Data sugerida:{' '}
