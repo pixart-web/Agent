@@ -79,7 +79,18 @@ def call_image_model(
     if response.status_code == 404:
         raise ImageGenerationError(f"The image model {settings.ai_image_model} is not installed")
     if response.status_code >= 400:
-        raise ImageGenerationError(f"The local image model failed ({response.status_code})")
+        try:
+            detail = str(response.json().get("error", ""))[:200]
+        except ValueError:
+            detail = ""
+        if "not currently supported" in detail:
+            raise ImageGenerationError(
+                "The local AI runtime on this machine cannot generate images "
+                "(it needs an Ollama build with image support)"
+            )
+        raise ImageGenerationError(
+            f"The local image model failed ({response.status_code}) {detail}".strip()
+        )
     body = response.json()
     encoded = body.get("image") or (body.get("images") or [None])[0]
     if not encoded:

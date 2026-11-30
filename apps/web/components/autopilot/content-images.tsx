@@ -122,7 +122,11 @@ export function ContentImages({
         </p>
       )}
       {job?.status === 'failed' && (
-        <p className="workflow-alert">A imagem falhou: {job.error}</p>
+        <p className="workflow-alert">
+          {job.error?.includes('cannot generate images')
+            ? 'O motor de IA local deste computador ainda não gera imagens. É preciso instalar uma versão do Ollama com suporte de imagem.'
+            : `A imagem falhou: ${job.error}`}
+        </p>
       )}
       {error && <p className="workflow-alert">{error}</p>}
     </div>

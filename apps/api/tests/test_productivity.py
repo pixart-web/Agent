@@ -371,3 +371,13 @@ def test_local_image_generation_attaches_assets(client, db_session, monkeypatch)
     job = client.get(f"{V1}/autopilot/jobs/{job['id']}", headers=owner).json()
     assert job["status"] == "failed" and "invalid image" in job["error"]
     assert db_session.scalar(select(MarketingAsset.id).where(MarketingAsset.id.is_not(None)))
+
+
+def test_runtime_without_image_support_is_explained(monkeypatch) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            500, json={"error": "image generation models are not currently supported"}
+        )
+
+    with pytest.raises(images.ImageGenerationError, match="cannot generate images"):
+        images.call_image_model(get_settings(), "pão", 512, 512, httpx.MockTransport(handler))

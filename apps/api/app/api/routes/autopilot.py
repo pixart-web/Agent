@@ -78,7 +78,7 @@ def autopilot_status(db: DB, user: CurrentUser) -> dict[str, object]:
         "providers": ["simulation", "meta"]
         if settings.meta_integration_enabled
         else ["simulation"],
-        "image_generation": False,
+        "image_generation": bool(settings.ai_image_model),
         "approval_roles": ["owner", "admin", "manager"],
     }
 
