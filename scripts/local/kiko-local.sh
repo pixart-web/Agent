@@ -53,8 +53,9 @@ PG_PORT="${KIKO_LOCAL_PG_PORT:-55432}"
 REDIS_PORT="${KIKO_LOCAL_REDIS_PORT:-56379}"
 SMTP_PORT="${KIKO_LOCAL_SMTP_PORT:-56025}"
 MAIL_UI_PORT="${KIKO_LOCAL_MAIL_UI_PORT:-58025}"
-# Second, Kiko-only Ollama for image models (the shared Homebrew Ollama has no image
-# support). Official build unpacked in $H/ollama-image/current; reads the same model store.
+# Second, Kiko-only Ollama for image models: Ollama removed image generation in 0.32.6, so
+# the last official build with it (0.32.5) is unpacked in $H/ollama-image/current and reads
+# the same model store. The shared Homebrew Ollama is not touched.
 IMAGE_PORT="${KIKO_LOCAL_IMAGE_PORT:-11435}"
 API_PORT="${KIKO_LOCAL_API_PORT:-8000}"
 WEB_PORT="${KIKO_LOCAL_WEB_PORT:-3000}"

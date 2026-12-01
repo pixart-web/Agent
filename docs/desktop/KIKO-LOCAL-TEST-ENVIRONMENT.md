@@ -26,7 +26,7 @@ Homebrew PostgreSQL or any other project's database, Redis or volumes.
 | `postgres`  | dedicated PostgreSQL **16** cluster (Homebrew `postgresql@16` binaries) | `127.0.0.1:55432`, db/user `kiko_local`                  | `~/.kiko-local/postgres`     |
 | `redis`     | dedicated Redis, password protected, AOF on                             | `127.0.0.1:56379` (db 0 app, db 1 Celery broker)         | `~/.kiko-local/redis`        |
 | `mailpit`   | email capture, nothing is relayed                                       | SMTP `127.0.0.1:56025`, inbox **http://127.0.0.1:58025** | `~/.kiko-local/mailpit`      |
-| `imagegen`  | Kiko-only Ollama 0.40.19 (official build) for image models; optional    | **http://127.0.0.1:11435**                               | `~/.kiko-local/ollama-image` |
+| `imagegen`  | Kiko-only Ollama 0.32.5 (official build) for image models; optional     | **http://127.0.0.1:11435**                               | `~/.kiko-local/ollama-image` |
 | `api`       | FastAPI (uvicorn), migrations applied on start                          | **http://localhost:8000**                                | —                            |
 | `worker`    | Celery worker, queue `celery` (actions, automations), 3 processes       | Redis db 1                                               | —                            |
 | `aiworker`  | Celery worker, queue `ai` (plans, agent runs), 1 process                | Redis db 1                                               | —                            |
@@ -148,8 +148,9 @@ AI_REQUEST_TIMEOUT_SECONDS=180
 
 ### Images
 
-The shared Homebrew Ollama answers "image generation models are not currently supported". The
-official Ollama build (checksum-verified, unpacked in `~/.kiko-local/ollama-image/current`) runs
+Ollama removed its experimental image generation in 0.32.6; every later build (the shared
+Homebrew 0.40.16 included) answers "image generation models are not currently supported". The
+last official build with it, 0.32.5, (checksum-verified, unpacked in `~/.kiko-local/ollama-image/current`) runs
 as the `imagegen` service on 127.0.0.1:11435, reading the same model store (`~/.ollama/models`,
 where `x/flux2-klein` is installed) and unloading after 5 minutes idle. The shared service is not
 changed. Without it, the Studio's "Gerar imagem" explains that images are unavailable.
