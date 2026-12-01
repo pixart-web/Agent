@@ -53,9 +53,13 @@ PG_PORT="${KIKO_LOCAL_PG_PORT:-55432}"
 REDIS_PORT="${KIKO_LOCAL_REDIS_PORT:-56379}"
 SMTP_PORT="${KIKO_LOCAL_SMTP_PORT:-56025}"
 MAIL_UI_PORT="${KIKO_LOCAL_MAIL_UI_PORT:-58025}"
+# Second, Kiko-only Ollama for image models: Ollama removed image generation in 0.32.6, so
+# the last official build with it (0.32.5) is unpacked in $H/ollama-image/current and reads
+# the same model store. The shared Homebrew Ollama is not touched.
+IMAGE_PORT="${KIKO_LOCAL_IMAGE_PORT:-11435}"
 API_PORT="${KIKO_LOCAL_API_PORT:-8000}"
 WEB_PORT="${KIKO_LOCAL_WEB_PORT:-3000}"
-ALL_SERVICES=(postgres redis mailpit api worker aiworker outbox mailer scheduler web)
+ALL_SERVICES=(postgres redis mailpit imagegen api worker aiworker outbox mailer scheduler web)
 
 RUN="$H/run"
 LOGS="$H/logs"
@@ -161,6 +165,7 @@ AI_LOCAL_MODEL=${KIKO_LOCAL_AI_MODEL:-gemma4:12b-it-qat}
 AI_LOCAL_STRUCTURED_MODE=native_schema
 AI_REQUEST_TIMEOUT_SECONDS=180
 AI_IMAGE_MODEL=${KIKO_LOCAL_AI_IMAGE_MODEL:-x/flux2-klein}
+AI_IMAGE_BASE_URL=http://127.0.0.1:$IMAGE_PORT
 MEDIA_STORAGE_DIR=$H/media
 EMAIL_INTEGRATION_ENABLED=false
 CALENDAR_INTEGRATION_ENABLED=false
@@ -260,6 +265,20 @@ stop_redis() {
   else
     say "redis: not running"
   fi
+}
+
+image_runtime() { echo "$H/ollama-image/current/ollama"; }
+
+start_imagegen() {
+  local bin; bin="$(image_runtime)"
+  if [ ! -x "$bin" ]; then say "imagegen: not installed (images disabled)"; return; fi
+  if alive imagegen; then say "imagegen: already running"; return; fi
+  port_busy "$IMAGE_PORT" && die "port $IMAGE_PORT is busy; set KIKO_LOCAL_IMAGE_PORT"
+  OLLAMA_HOST="127.0.0.1:$IMAGE_PORT" OLLAMA_MODELS="$HOME/.ollama/models" \
+    OLLAMA_KEEP_ALIVE=5m OLLAMA_MAX_LOADED_MODELS=1 \
+    start_bg imagegen "$LOGS/imagegen.log" "$bin" serve
+  wait_port "$IMAGE_PORT" 20 || die "imagegen did not start (see $LOGS/imagegen.log)"
+  say "imagegen: http://127.0.0.1:$IMAGE_PORT ($("$bin" --version 2>/dev/null | tail -1))"
 }
 
 start_mailpit() {
@@ -378,6 +397,7 @@ stop_process() { # name grace-seconds
 start_one() {
   case "$1" in
     postgres) start_postgres ;; redis) start_redis ;; mailpit) start_mailpit ;;
+    imagegen) start_imagegen ;;
     api) start_api ;; worker) start_worker ;; aiworker) start_aiworker ;; outbox) start_outbox ;;
     mailer) start_mailer ;; scheduler) start_scheduler ;; web) start_web ;;
     *) die "unknown service: $1 (one of: ${ALL_SERVICES[*]})" ;;
@@ -388,6 +408,7 @@ stop_one() {
   case "$1" in
     postgres) stop_postgres ;; redis) stop_redis ;;
     mailpit) stop_process mailpit 5 ;; api) stop_process api 15 ;;
+    imagegen) stop_process imagegen 10 ;;
     worker) stop_process worker 30 ;; aiworker) stop_process aiworker 30 ;;
     outbox) stop_process outbox 15 ;;
     mailer) stop_process mailer 15 ;; scheduler) stop_process scheduler 15 ;;
@@ -400,7 +421,7 @@ cmd_start() {
   ensure_tools; init_home
   local services=("$@")
   if [ ${#services[@]} -eq 0 ]; then
-    start_postgres; start_redis; start_mailpit; migrate
+    start_postgres; start_redis; start_mailpit; start_imagegen; migrate
     start_api; start_worker; start_aiworker; start_outbox; start_mailer; start_scheduler; start_web
     say ""; say "Kiko local API: http://localhost:$API_PORT   (Kiko → Server Connection…)"
     say "Email inbox:    http://127.0.0.1:$MAIL_UI_PORT"

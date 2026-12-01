@@ -68,8 +68,10 @@ Closes the gaps found by the feature audit against the Kiko feature list
 - Configuration (optional): `META_INTEGRATION_ENABLED` (default off), `META_GRAPH_VERSION`,
   `META_AD_ACCOUNT_ID`, `META_ADS_ACCESS_TOKEN`, `AI_IMAGE_MODEL` (default `x/flux2-klein`),
   `MEDIA_STORAGE_DIR` (compose files mount a `media` volume).
-- Local image generation needs the image model installed in the local runtime
-  (`ollama pull x/flux2-klein`, about 6 GB).
+- Local image generation needs an Ollama build with image support and the image model
+  (`ollama pull x/flux2-klein`, about 6 GB). Ollama removed image generation in 0.32.6, so
+  on this Mac `kiko-local.sh` runs the official Ollama 0.32.5 as a second, Kiko-only server on
+  127.0.0.1:11435 (`imagegen`) reading the same model store; set `AI_IMAGE_BASE_URL` to use it.
 
 ## Rollback
 

@@ -61,6 +61,9 @@ class Settings(BaseSettings):
     ai_request_timeout_seconds: float = Field(default=180, gt=0, le=1800)
     # Local image generation (Ollama image models; empty = disabled)
     ai_image_model: str = Field(default="x/flux2-klein", max_length=200)
+    # Ollama that serves image models; empty = the text model's AI_LOCAL_BASE_URL. Must be
+    # loopback or a private host, like the text runtime.
+    ai_image_base_url: str = ""
     ai_image_timeout_seconds: float = Field(default=600, gt=0, le=3600)
     media_storage_dir: str = "/data/media"
     ai_max_retries: int = Field(default=2, ge=0, le=5)
