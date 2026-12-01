@@ -21,18 +21,19 @@ Homebrew PostgreSQL or any other project's database, Redis or volumes.
 
 ## 2. Services and addresses
 
-| Service     | What runs                                                               | Address                                                  | Data                     |
-| ----------- | ----------------------------------------------------------------------- | -------------------------------------------------------- | ------------------------ |
-| `postgres`  | dedicated PostgreSQL **16** cluster (Homebrew `postgresql@16` binaries) | `127.0.0.1:55432`, db/user `kiko_local`                  | `~/.kiko-local/postgres` |
-| `redis`     | dedicated Redis, password protected, AOF on                             | `127.0.0.1:56379` (db 0 app, db 1 Celery broker)         | `~/.kiko-local/redis`    |
-| `mailpit`   | email capture, nothing is relayed                                       | SMTP `127.0.0.1:56025`, inbox **http://127.0.0.1:58025** | `~/.kiko-local/mailpit`  |
-| `api`       | FastAPI (uvicorn), migrations applied on start                          | **http://localhost:8000**                                | —                        |
-| `worker`    | Celery worker, queue `celery` (actions, automations), 3 processes       | Redis db 1                                               | —                        |
-| `aiworker`  | Celery worker, queue `ai` (plans, agent runs), 1 process                | Redis db 1                                               | —                        |
-| `scheduler` | automation scheduler and abandoned-run clean-up (every 30 s)            | —                                                        | —                        |
-| `outbox`    | outbox dispatcher (`app.scripts.run_outbox_dispatcher`)                 | —                                                        | —                        |
-| `mailer`    | transactional email dispatcher → Mailpit                                | —                                                        | —                        |
-| `web`       | Next.js web client (target of emailed links)                            | http://localhost:3000                                    | —                        |
+| Service     | What runs                                                               | Address                                                  | Data                         |
+| ----------- | ----------------------------------------------------------------------- | -------------------------------------------------------- | ---------------------------- |
+| `postgres`  | dedicated PostgreSQL **16** cluster (Homebrew `postgresql@16` binaries) | `127.0.0.1:55432`, db/user `kiko_local`                  | `~/.kiko-local/postgres`     |
+| `redis`     | dedicated Redis, password protected, AOF on                             | `127.0.0.1:56379` (db 0 app, db 1 Celery broker)         | `~/.kiko-local/redis`        |
+| `mailpit`   | email capture, nothing is relayed                                       | SMTP `127.0.0.1:56025`, inbox **http://127.0.0.1:58025** | `~/.kiko-local/mailpit`      |
+| `imagegen`  | Kiko-only Ollama 0.40.19 (official build) for image models; optional    | **http://127.0.0.1:11435**                               | `~/.kiko-local/ollama-image` |
+| `api`       | FastAPI (uvicorn), migrations applied on start                          | **http://localhost:8000**                                | —                            |
+| `worker`    | Celery worker, queue `celery` (actions, automations), 3 processes       | Redis db 1                                               | —                            |
+| `aiworker`  | Celery worker, queue `ai` (plans, agent runs), 1 process                | Redis db 1                                               | —                            |
+| `scheduler` | automation scheduler and abandoned-run clean-up (every 30 s)            | —                                                        | —                            |
+| `outbox`    | outbox dispatcher (`app.scripts.run_outbox_dispatcher`)                 | —                                                        | —                            |
+| `mailer`    | transactional email dispatcher → Mailpit                                | —                                                        | —                            |
+| `web`       | Next.js web client (target of emailed links)                            | http://localhost:3000                                    | —                            |
 
 All listeners are bound to `127.0.0.1`. State directory: `~/.kiko-local` (`chmod 700`)
 
@@ -144,6 +145,14 @@ AI_REQUEST_TIMEOUT_SECONDS=180
 - `scripts/local/kiko-local.sh ai-eval` runs every AI flow against the real model and checks that
   the API, worker and Ollama make no external network connections.
 - OpenAI and other external inference APIs are not supported.
+
+### Images
+
+The shared Homebrew Ollama answers "image generation models are not currently supported". The
+official Ollama build (checksum-verified, unpacked in `~/.kiko-local/ollama-image/current`) runs
+as the `imagegen` service on 127.0.0.1:11435, reading the same model store (`~/.ollama/models`,
+where `x/flux2-klein` is installed) and unloading after 5 minutes idle. The shared service is not
+changed. Without it, the Studio's "Gerar imagem" explains that images are unavailable.
 
 ## 7. Test procedure and results (2026-11-14)
 

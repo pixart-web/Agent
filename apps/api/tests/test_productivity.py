@@ -381,3 +381,23 @@ def test_runtime_without_image_support_is_explained(monkeypatch) -> None:
 
     with pytest.raises(images.ImageGenerationError, match="cannot generate images"):
         images.call_image_model(get_settings(), "pão", 512, 512, httpx.MockTransport(handler))
+
+
+def test_image_runtime_can_be_a_separate_private_server(monkeypatch) -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json={"image": base64.b64encode(PNG).decode()})
+
+    monkeypatch.setenv("AI_IMAGE_BASE_URL", "http://127.0.0.1:11435")
+    get_settings.cache_clear()
+    assert (
+        images.call_image_model(get_settings(), "pão", 512, 512, httpx.MockTransport(handler))
+        == PNG
+    )
+    assert seen[0].url.port == 11435
+    monkeypatch.setenv("AI_IMAGE_BASE_URL", "https://images.example.com")
+    get_settings.cache_clear()
+    with pytest.raises(images.ImageGenerationError, match="private host"):
+        images.call_image_model(get_settings(), "pão", 512, 512, httpx.MockTransport(handler))

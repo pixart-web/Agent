@@ -56,7 +56,7 @@ def image_prompt(brief: str, brand: MarketingBrand | None) -> str:
 def call_image_model(
     settings: Settings, prompt: str, width: int, height: int, transport=None
 ) -> bytes:
-    base = settings.ai_local_base_url.rstrip("/")
+    base = (settings.ai_image_base_url or settings.ai_local_base_url).rstrip("/")
     if not is_private_endpoint(base):
         raise ImageGenerationError("The image model must run on this machine or a private host")
     if not settings.ai_image_model:
