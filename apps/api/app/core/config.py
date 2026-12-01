@@ -59,6 +59,10 @@ class Settings(BaseSettings):
     ai_local_keep_alive: str = Field(default="30m", min_length=1, max_length=16)
     ai_local_num_ctx: int = Field(default=8192, ge=2048, le=131072)
     ai_request_timeout_seconds: float = Field(default=180, gt=0, le=1800)
+    # Local image generation (Ollama image models; empty = disabled)
+    ai_image_model: str = Field(default="x/flux2-klein", max_length=200)
+    ai_image_timeout_seconds: float = Field(default=600, gt=0, le=3600)
+    media_storage_dir: str = "/data/media"
     ai_max_retries: int = Field(default=2, ge=0, le=5)
     supervisor_max_tasks: int = Field(default=20, ge=1, le=100)
     supervisor_max_command_chars: int = Field(default=10_000, ge=100, le=100_000)

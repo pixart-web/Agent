@@ -138,3 +138,11 @@ Nodera não foi confirmada nesta auditoria.
 As ligações reais (Meta, Google) ficam com fornecedor de simulação local claramente
 identificado no ecrã e com o fornecedor real escrito contra a API pública, desligado até
 haver credenciais.
+
+## 17. Result of this round (0.6.0)
+
+Implemented: items 1–5 of the plan above (PRs #76 and #84), local image generation with
+FLUX.2 Klein through the local runtime, and the "O seu dia" plan. Still outside the repository
+and pending the owner: Meta (Facebook, Instagram, Meta Ads) and Google (Gmail, Calendar) real
+credentials; Apple Developer signing; staging/production deployment and the Nodera/Traefik
+publication; video generation (no local video model).

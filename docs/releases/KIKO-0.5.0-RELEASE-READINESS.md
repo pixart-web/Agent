@@ -22,7 +22,7 @@ Moving to staging needs the decisions in section 6.
 | Provenance     | `Kiko_0.5.0_aarch64.dmg.provenance.json` (toolchain, revision, signing state)                    |
 | Signing        | ad-hoc, hardened runtime, entitlement `network.client` only; **not Developer ID, not notarised** |
 | Installed?     | **No.** The owner's `/Applications/Kiko.app` stays 0.4.1 until authorised                        |
-| Release notes  | `KIKO-MACOS-0.5.0-RELEASE-NOTES.md` (migration and rollback)                                     |
+| Release notes  | `KIKO-MACOS-RELEASE-HISTORY.md` (0.5.0 row; notes superseded by 0.6.0)                           |
 | Dependencies   | `KIKO-0.5.0-DEPENDENCIES.md`                                                                     |
 
 ## 3. Release gates

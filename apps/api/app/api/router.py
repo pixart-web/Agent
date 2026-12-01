@@ -26,6 +26,7 @@ from app.api.routes import (
     pixart_apps,
     plans,
     platform_admin,
+    productivity,
     projects,
     specialized_agents,
     supervisor,
@@ -60,6 +61,7 @@ api_router.include_router(execution.router, prefix="/api/v1", dependencies=EDITO
 api_router.include_router(specialized_agents.router, prefix="/api/v1", dependencies=EDITOR)
 api_router.include_router(integrations.router, prefix="/api/v1", dependencies=EDITOR)
 api_router.include_router(knowledge.router, prefix="/api/v1")
+api_router.include_router(productivity.router, prefix="/api/v1", dependencies=EDITOR)
 api_router.include_router(workspaces.router, prefix="/api/v1")
 api_router.include_router(marketing.router, prefix="/api/v1", dependencies=EDITOR)
 api_router.include_router(autopilot.router, prefix="/api/v1", dependencies=EDITOR)

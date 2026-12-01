@@ -36,6 +36,7 @@ export default function AutopilotPage() {
   const { role } = useWorkspaceAccess();
   const [tab, setTab] = useState<Tab>('brands');
   const [brands, setBrands] = useState<Brand[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [brandId, setBrandId] = useState('');
   const [status, setStatus] = useState<AutopilotStatus | null>(null);
   const [error, setError] = useState('');
@@ -44,6 +45,7 @@ export default function AutopilotPage() {
     try {
       const values = await autopilot.brands();
       setBrands(values);
+      setLoaded(true);
       setBrandId((current) => select || current || values[0]?.id || '');
     } catch (failure) {
       setError(failureMessage(failure, 'Não foi possível carregar as marcas.'));
@@ -130,6 +132,7 @@ export default function AutopilotPage() {
         {tab === 'brands' && (
           <BrandsPanel
             brands={brands}
+            loaded={loaded}
             brand={brand}
             access={access}
             onChanged={refreshBrands}

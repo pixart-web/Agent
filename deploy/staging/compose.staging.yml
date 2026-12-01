@@ -94,6 +94,7 @@ services:
         '*',
       ]
     tmpfs: ['/tmp:size=256m,mode=1770']
+    volumes: [media:/data/media]
     networks: [app, edge, ai]
     depends_on:
       migrate: { condition: service_completed_successfully }
@@ -145,6 +146,7 @@ services:
         '--hostname=ai@%h',
       ]
     tmpfs: ['/tmp:size=256m,mode=1770']
+    volumes: [media:/data/media]
     networks: [app, ai]
     stop_grace_period: 120s
     depends_on:
@@ -225,6 +227,7 @@ volumes:
   caddy_data: {}
   caddy_config: {}
   backups: {}
+  media: {}
 
 secrets:
   postgres_password:

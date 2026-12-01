@@ -4,6 +4,8 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi.responses import FileResponse
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
 from app.api.dependencies.auth import get_current_active_user
@@ -76,7 +78,7 @@ def autopilot_status(db: DB, user: CurrentUser) -> dict[str, object]:
         "providers": ["simulation", "meta"]
         if settings.meta_integration_enabled
         else ["simulation"],
-        "image_generation": False,
+        "image_generation": bool(settings.ai_image_model),
         "approval_roles": ["owner", "admin", "manager"],
     }
 
@@ -331,3 +333,63 @@ def report(
     enqueue: Annotated[Enqueue, Depends(get_autopilot_enqueue)],
 ):
     return _insight_job("report", value, db, user, enqueue)
+
+
+# --- local image generation ---------------------------------------------------------------------
+
+
+class ImageRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    prompt: str | None = Field(default=None, min_length=5, max_length=1_200)
+    size: str = Field(default="square", pattern=r"^(square|portrait|story|landscape)$")
+    count: int = Field(default=1, ge=1, le=2)
+
+
+class AssetRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    content_id: UUID | None
+    name: str
+    media_type: str
+    locator: str
+    metadata_payload: dict[str, object]
+    created_at: datetime
+
+
+@router.post(
+    "/studio/content/{content_id}/images",
+    response_model=JobRead,
+    status_code=status.HTTP_202_ACCEPTED,
+)
+def generate_image(
+    content_id: UUID,
+    value: ImageRequest,
+    db: DB,
+    user: CurrentUser,
+    enqueue: Annotated[Enqueue, Depends(get_autopilot_enqueue)],
+):
+    service, actor = _ctx(db, user)
+    job = _call(lambda: service.start_image_job(actor, content_id, value.model_dump()))
+    enqueue(str(job.id))
+    return job
+
+
+@router.get("/studio/content/{content_id}/assets", response_model=list[AssetRead])
+def content_assets(content_id: UUID, db: DB, user: CurrentUser):
+    service, actor = _ctx(db, user)
+    return _call(lambda: service.content_assets(actor, content_id))
+
+
+@router.get("/media/{asset_id}")
+def media(asset_id: UUID, db: DB, user: CurrentUser) -> FileResponse:
+    from app.autopilot.images import ImageGenerationError, asset_file  # noqa: PLC0415
+
+    service, actor = _ctx(db, user)
+    asset = _call(lambda: service.asset(actor, asset_id))
+    try:
+        path = asset_file(service.settings, asset, actor.workspace_id)
+    except ImageGenerationError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+    return FileResponse(path, media_type="image/png", headers={"Cache-Control": "private"})

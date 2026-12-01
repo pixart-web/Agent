@@ -143,41 +143,43 @@ export function PerformancePanel({
       </section>
       <section className="workflow-panel">
         <h2>Comparação de campanhas</h2>
-        <div
-          className="table-scroll"
-          role="region"
-          aria-label="Comparação de campanhas"
-          tabIndex={0}
-        >
-          <table className="autopilot-table">
-            <thead>
-              <tr>
-                <th>Campanha</th>
-                <th>Tipo</th>
-                <th>Alcance</th>
-                <th>Interações</th>
-                <th>Cliques</th>
-                <th>CTR</th>
-                <th>Investimento</th>
-                <th>Custo/conversão</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data?.campaigns.map((item) => (
-                <tr key={item.campaign_id}>
-                  <td>{item.name}</td>
-                  <td>{item.kind === 'paid' ? 'Paga' : 'Orgânica'}</td>
-                  <td>{number(item.totals.reach)}</td>
-                  <td>{number(item.totals.engagement)}</td>
-                  <td>{number(item.totals.clicks)}</td>
-                  <td>{percent(item.totals.ctr)}</td>
-                  <td>{euro(item.totals.spend || null)}</td>
-                  <td>{euro(item.totals.cost_per_conversion)}</td>
+        {data && data.campaigns.length > 0 && (
+          <div
+            className="table-scroll"
+            role="region"
+            aria-label="Comparação de campanhas"
+            tabIndex={0}
+          >
+            <table className="autopilot-table">
+              <thead>
+                <tr>
+                  <th>Campanha</th>
+                  <th>Tipo</th>
+                  <th>Alcance</th>
+                  <th>Interações</th>
+                  <th>Cliques</th>
+                  <th>CTR</th>
+                  <th>Investimento</th>
+                  <th>Custo/conversão</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {data?.campaigns.map((item) => (
+                  <tr key={item.campaign_id}>
+                    <td>{item.name}</td>
+                    <td>{item.kind === 'paid' ? 'Paga' : 'Orgânica'}</td>
+                    <td>{number(item.totals.reach)}</td>
+                    <td>{number(item.totals.engagement)}</td>
+                    <td>{number(item.totals.clicks)}</td>
+                    <td>{percent(item.totals.ctr)}</td>
+                    <td>{euro(item.totals.spend || null)}</td>
+                    <td>{euro(item.totals.cost_per_conversion)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
         {data && data.campaigns.length === 0 && (
           <p className="empty-state">
             Ainda não há resultados medidos. Aparecem depois das primeiras
