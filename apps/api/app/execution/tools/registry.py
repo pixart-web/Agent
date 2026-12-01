@@ -2,6 +2,7 @@ from app.core.config import Settings
 from app.crm.client_service import ClientManagementService
 from app.crm.service import CrmService
 from app.execution.registry import ToolDefinition, ToolRegistry
+from app.execution.tools.autopilot import autopilot_tool_definitions
 from app.execution.tools.calendar import calendar_tool_definitions
 from app.execution.tools.client_management import client_management_tool_definitions
 from app.execution.tools.codex import codex_tool_definitions
@@ -136,6 +137,8 @@ def build_tool_registry(
     for definition in knowledge_tool_definitions(service=knowledge_service):
         registry.register(definition)
     for definition in marketing_tool_definitions(service=marketing_service):
+        registry.register(definition)
+    for definition in autopilot_tool_definitions():
         registry.register(definition)
     for definition in github_tool_definitions(
         settings=settings, client_factory=github_client_factory

@@ -64,8 +64,13 @@ export default function MarketingPage() {
           <p className="eyebrow">Operações de conteúdo governadas</p>
           <h1>Marketing</h1>
           <p>
-            Campanhas e rascunhos são dados de negócio não verificados. O Kiko
-            nunca publica externamente a partir deste workspace.
+            Campanhas e rascunhos são dados de negócio não verificados. Para
+            marcas, criação com IA, publicação aprovada, anúncios e desempenho,
+            abra o{' '}
+            <Link href="/dashboard/marketing/autopilot">
+              Marketing Autopilot
+            </Link>
+            .
           </p>
         </div>
         <form

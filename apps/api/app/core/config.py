@@ -124,6 +124,15 @@ class Settings(BaseSettings):
     pixart_apps_allow_private_hosts: bool = False
     # Outbound calls from workspace connections to Pixart products (off by default).
     pixart_connectors_enabled: bool = False
+    # Marketing Autopilot. Without META_INTEGRATION_ENABLED every social account and ad
+    # campaign uses the local simulation provider (nothing leaves the machine).
+    meta_integration_enabled: bool = False
+    meta_graph_base_url: str = "https://graph.facebook.com"
+    meta_graph_version: str = "v23.0"
+    meta_ad_account_id: str | None = None
+    meta_ads_access_token: SecretStr | None = None
+    autopilot_publish_batch_size: int = Field(default=20, ge=1, le=200)
+    autopilot_metrics_interval_minutes: int = Field(default=60, ge=5, le=1440)
     # JSON written by backup_database ({completed_at, size, sha256}) and exported on /metrics.
     backup_status_file: str | None = None
     email_max_recipients: int = Field(default=10, ge=1, le=100)

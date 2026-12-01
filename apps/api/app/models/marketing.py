@@ -42,6 +42,9 @@ class MarketingCampaign(Base):
     owner_user_id: Mapped[UUID] = mapped_column(
         ForeignKey("users.id", ondelete="RESTRICT"), nullable=False, index=True
     )
+    brand_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("marketing_brands.id", ondelete="SET NULL"), index=True
+    )
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     objective: Mapped[str] = mapped_column(Text, nullable=False)
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="idea", index=True)
@@ -70,6 +73,10 @@ class MarketingContent(Base):
             "('idea', 'draft', 'review', 'approved', 'scheduled', 'published', 'archived')",
             name="ck_marketing_content_lifecycle",
         ),
+        CheckConstraint(
+            "format IN ('post', 'carousel', 'story', 'reel', 'video', 'ad', 'article', 'email')",
+            name="ck_marketing_content_format",
+        ),
         Index(
             "ix_marketing_content_campaign_status",
             "campaign_id",
@@ -96,6 +103,20 @@ class MarketingContent(Base):
         String(32), nullable=False, default="idea", index=True
     )
     scheduled_for: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
+    # Content Studio fields (Marketing Autopilot)
+    brand_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("marketing_brands.id", ondelete="SET NULL"), index=True
+    )
+    format: Mapped[str] = mapped_column(String(16), nullable=False, default="post")
+    hashtags: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    call_to_action: Mapped[str] = mapped_column(String(255), nullable=False, default="")
+    slides: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    media_brief: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    variant_group: Mapped[UUID | None] = mapped_column(index=True)
+    variant_label: Mapped[str | None] = mapped_column(String(32))
+    generated_by_job_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("autopilot_jobs.id", ondelete="SET NULL"), index=True
+    )
     created_by_action_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("task_actions.id", ondelete="SET NULL"), unique=True
     )

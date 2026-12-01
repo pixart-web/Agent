@@ -48,6 +48,11 @@ export const PRIMARY_NAV: NavItem[] = [
     icon: 'automations',
   },
   { href: '/dashboard/crm', label: 'CRM', icon: 'crm' },
+  {
+    href: '/dashboard/marketing/autopilot',
+    label: 'Marketing Autopilot',
+    icon: 'marketing',
+  },
   { href: '/dashboard/knowledge', label: 'Conhecimento', icon: 'knowledge' },
   { href: '/dashboard/analytics', label: 'Relatórios', icon: 'reports' },
 ];

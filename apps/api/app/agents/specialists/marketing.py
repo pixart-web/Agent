@@ -1,10 +1,13 @@
-from app.agents.prompts.marketing_v5 import PROMPT_VERSION, SYSTEM_PROMPT
+from app.agents.prompts.marketing_v6 import PROMPT_VERSION, SYSTEM_PROMPT
 from app.agents.specialists.common import PromptSpecializedAgent
 
 AGENT = PromptSpecializedAgent(
     agent_id="marketing",
     name="Marketing",
-    description="Creates briefs, content ideas and simulated campaign actions.",
+    description=(
+        "Plans campaigns and content per brand, prepares ad proposals and reads results; "
+        "publishing and spending need human approval."
+    ),
     prompt_version=PROMPT_VERSION,
     system_prompt=SYSTEM_PROMPT,
     allowed_tools=frozenset(
@@ -29,6 +32,10 @@ AGENT = PromptSpecializedAgent(
             "marketing.record_publication",
             "marketing.add_asset_metadata",
             "marketing.record_metric",
+            "autopilot.list_brands",
+            "autopilot.get_brand_context",
+            "autopilot.performance_summary",
+            "autopilot.draft_ad_campaign",
             "crm.list_clients",
             "crm.get_client_360",
             "crm.list_projects",

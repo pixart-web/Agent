@@ -8,6 +8,14 @@ from app.models.approval_comment import ApprovalComment
 from app.models.approval_request import ApprovalRequest
 from app.models.audit_log import AuditLog
 from app.models.automation import Automation, AutomationRun
+from app.models.autopilot import (
+    AdCampaign,
+    AutopilotJob,
+    MarketingBrand,
+    MarketingBrandAsset,
+    SocialAccount,
+    SocialPost,
+)
 from app.models.calendar_reference import CalendarReference
 from app.models.calendar_write_record import CalendarWriteRecord
 from app.models.client_management import (
@@ -77,6 +85,12 @@ from app.models.transactional_email import TransactionalEmailOutbox
 from app.models.user import User
 
 __all__ = [
+    "AdCampaign",
+    "AutopilotJob",
+    "MarketingBrand",
+    "MarketingBrandAsset",
+    "SocialAccount",
+    "SocialPost",
     "PixartApplication",
     "PixartAppConnection",
     "PixartAppEvent",

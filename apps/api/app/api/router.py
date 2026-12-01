@@ -5,6 +5,7 @@ from app.api.routes import (
     agents,
     auth,
     automations,
+    autopilot,
     calendar,
     client_management,
     codex,
@@ -61,6 +62,7 @@ api_router.include_router(integrations.router, prefix="/api/v1", dependencies=ED
 api_router.include_router(knowledge.router, prefix="/api/v1")
 api_router.include_router(workspaces.router, prefix="/api/v1")
 api_router.include_router(marketing.router, prefix="/api/v1", dependencies=EDITOR)
+api_router.include_router(autopilot.router, prefix="/api/v1", dependencies=EDITOR)
 api_router.include_router(notifications.router, prefix="/api/v1")
 api_router.include_router(operations.router, prefix="/api/v1", dependencies=EDITOR)
 api_router.include_router(platform_admin.router, prefix="/api/v1")

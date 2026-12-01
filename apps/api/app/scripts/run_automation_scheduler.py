@@ -36,9 +36,26 @@ def maintain() -> dict[str, int]:
         return fail_abandoned_runs(session)
 
 
+def autopilot() -> dict[str, int]:
+    """Publish approved social posts that are due and refresh marketing metrics."""
+    from app.autopilot.service import AutopilotService  # noqa: PLC0415
+
+    with SessionLocal() as session:
+        service = AutopilotService(session)
+        stats = service.publish_due()
+        stats["metrics"] = service.collect_metrics()
+    if stats["published"] or stats["failed"]:
+        logger.info("autopilot_publications_processed", extra=stats)
+    return stats
+
+
 def run_pass(service: AutomationService) -> None:
     run_once(service)
     maintain()
+    try:
+        autopilot()
+    except Exception:  # one failing provider must not stop automations
+        logger.exception("autopilot_pass_failed")
 
 
 def main() -> None:

@@ -15,6 +15,7 @@ celery_app.conf.update(
         "app.automations.tasks",
         "app.services.supervisor_tasks",
         "app.services.agent_run_tasks",
+        "app.autopilot.tasks",
     ),
     task_acks_late=True,
     task_reject_on_worker_lost=True,
@@ -24,6 +25,7 @@ celery_app.conf.update(
     task_routes={
         "app.services.supervisor_tasks.complete_supervisor_run": {"queue": settings.ai_task_queue},
         "app.services.agent_run_tasks.complete_agent_run": {"queue": settings.ai_task_queue},
+        "app.autopilot.tasks.run_autopilot_job": {"queue": settings.ai_task_queue},
     },
 )
 
