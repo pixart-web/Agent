@@ -14,6 +14,8 @@ dependencies = [
   "argon2-cffi>=23.1,<26.0",
   "email-validator>=2.4.0,<3.0",
   "fastapi>=0.143.1,<0.144",
+  # FastAPI 0.143 telemetry calls the pre-1.46 get_logger signature (TypeError on every request).
+  "opentelemetry-api>=1.40,<1.46",
   "httpx>=0.28.1,<0.29",
   "PyJWT>=2.9,<3.0",
   "pypdf>=7.1.1,<8.0",
