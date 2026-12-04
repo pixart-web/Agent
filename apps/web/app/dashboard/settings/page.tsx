@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { DashboardNav } from '../../../components/dashboard-nav';
+import { UpdatesPanel } from '../../../components/kiko-os/updates-panel';
 import { MfaSettings } from '../../../components/mfa-settings';
 import { TeamsPanel } from '../../../components/teams-panel';
 import { WorkspaceSecurityPanel } from '../../../components/workspace-security-panel';
@@ -392,6 +393,7 @@ export default function SettingsPage() {
       )}
       <MfaSettings />
       <WorkspaceSecurityPanel />
+      <UpdatesPanel />
       {workspace && (
         <TeamsPanel
           members={workspace.members}

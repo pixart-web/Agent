@@ -75,12 +75,14 @@ def test_client_management_tool_catalog_enforces_risk_and_agent_boundaries() -> 
 
     assert client_360.risk_level == RiskLevel.GREEN
     assert client_360.requires_approval is False
-    assert client_360.agent_types == frozenset({"sales", "support", "marketing"})
+    assert client_360.agent_types == frozenset(
+        {"sales", "support", "marketing", "operations", "finance", "projects"}
+    )
     assert create_opportunity.risk_level == RiskLevel.YELLOW
     assert create_opportunity.requires_approval is True
     assert create_opportunity.max_retries == 0
     assert create_opportunity.agent_types == frozenset({"sales"})
-    assert update_project.agent_types == frozenset({"sales", "support"})
+    assert update_project.agent_types == frozenset({"sales", "support", "projects"})
 
 
 def test_client_360_aggregates_owned_business_context_and_labels_facts(client, db_session) -> None:

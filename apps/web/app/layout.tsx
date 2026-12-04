@@ -10,6 +10,7 @@ export const metadata: Metadata = {
   title: 'Kiko | Sistema operativo de IA da Pixart',
   description:
     'O Kiko transforma pedidos em planos, coordena agentes especializados e pede aprovação antes de ações sensíveis.',
+  manifest: '/manifest.webmanifest',
 };
 
 export default function RootLayout({

@@ -9,6 +9,11 @@ AGENT = PromptSpecializedAgent(
     system_prompt=SYSTEM_PROMPT,
     allowed_tools=frozenset(
         {
+            "kiko.handoff",
+            "kiko.remember",
+            "woocommerce.list_orders",
+            "woocommerce.low_stock",
+            "whatsapp.send",
             "internal.echo",
             "internal.summarize",
             "internal.create_note",

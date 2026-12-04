@@ -159,9 +159,9 @@ def test_email_tool_catalog_uses_v2_agent_allowlists_and_approval() -> None:
     mark = registry.get("email.mark_read", "2")
 
     assert read.risk_level == RiskLevel.GREEN and not read.requires_approval
-    assert send.agent_types == frozenset({"sales"})
+    assert send.agent_types == frozenset({"sales", "finance"})  # payment reminders
     assert send.risk_level == RiskLevel.YELLOW and send.requires_approval
-    assert reply.agent_types == frozenset({"support", "sales"})
+    assert reply.agent_types == frozenset({"support", "sales", "finance", "projects"})
     assert mark.agent_types == frozenset({"support"})
     assert "token" not in send.input_schema.model_fields
     with pytest.raises(ToolPermissionError):

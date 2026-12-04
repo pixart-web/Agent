@@ -38,6 +38,7 @@ type NavItem = { href: string; label: string; icon: KikoIconName };
 export const PRIMARY_NAV: NavItem[] = [
   { href: '/dashboard', label: 'Início', icon: 'home' },
   { href: '/dashboard/kiko', label: 'Conversas', icon: 'chat' },
+  { href: '/dashboard/autonomy', label: 'Autonomia', icon: 'spark' },
   { href: '/dashboard/commands', label: 'Comandos', icon: 'commands' },
   { href: '/dashboard/projects', label: 'Projetos', icon: 'projects' },
   { href: '/dashboard/tasks', label: 'Tarefas', icon: 'tasks' },
@@ -48,6 +49,9 @@ export const PRIMARY_NAV: NavItem[] = [
     icon: 'automations',
   },
   { href: '/dashboard/crm', label: 'CRM', icon: 'crm' },
+  { href: '/dashboard/support', label: 'Suporte', icon: 'support' },
+  { href: '/dashboard/finance', label: 'Finanças', icon: 'euro' },
+  { href: '/dashboard/ops', label: 'Operações', icon: 'pulse' },
   {
     href: '/dashboard/marketing/autopilot',
     label: 'Marketing Autopilot',
@@ -63,12 +67,16 @@ export const MORE_NAV: NavItem[] = [
   { href: '/dashboard/notifications', label: 'Notificações', icon: 'bell' },
   { href: '/dashboard/email', label: 'Email', icon: 'email' },
   { href: '/dashboard/calendar', label: 'Calendário', icon: 'calendar' },
+  { href: '/dashboard/meetings', label: 'Reuniões', icon: 'mic' },
   { href: '/dashboard/marketing', label: 'Marketing', icon: 'marketing' },
   {
     href: '/dashboard/integrations',
     label: 'Integrações',
     icon: 'integrations',
   },
+  { href: '/dashboard/connectors', label: 'Conectores', icon: 'link' },
+  { href: '/dashboard/ecosystem', label: 'Ecossistema', icon: 'layers' },
+  { href: '/dashboard/mobile', label: 'Decisões (telemóvel)', icon: 'phone' },
   { href: '/dashboard/codex', label: 'Codex', icon: 'code' },
   { href: '/dashboard/subscription', label: 'Subscrição', icon: 'billing' },
 ];

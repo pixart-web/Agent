@@ -5,7 +5,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-Platform = Literal["facebook", "instagram"]
+Platform = Literal["facebook", "instagram", "linkedin", "tiktok"]
 StudioChannel = Literal["instagram", "facebook", "linkedin", "tiktok", "x", "blog", "email"]
 ContentFormat = Literal["post", "carousel", "story", "reel", "video", "ad", "article", "email"]
 AdObjective = Literal["awareness", "traffic", "engagement", "leads", "sales", "app_promotion"]
@@ -195,7 +195,7 @@ class SocialAccountInput(Strict):
     platform: Platform
     display_name: str = Field(min_length=1, max_length=255)
     external_id: str = Field(min_length=1, max_length=128, pattern=r"^[A-Za-z0-9_.-]+$")
-    provider: Literal["simulation", "meta"] = "simulation"
+    provider: Literal["simulation", "meta", "linkedin", "tiktok"] = "simulation"
     access_token: str | None = Field(default=None, min_length=20, max_length=1_000)
 
     @model_validator(mode="after")
@@ -315,7 +315,7 @@ class AdCampaignInput(Strict):
     )
     creatives: list[Creative] = Field(default_factory=list, max_length=10)
     rationale: str = Field(default="", max_length=4_000)
-    provider: Literal["simulation", "meta"] = "simulation"
+    provider: Literal["simulation", "meta", "google_ads"] = "simulation"
 
     @model_validator(mode="after")
     def dates(self) -> "AdCampaignInput":

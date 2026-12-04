@@ -49,6 +49,69 @@ def autopilot() -> dict[str, int]:
     return stats
 
 
+_last_scan: dict[str, float] = {}
+
+
+def _due(name: str, every_seconds: float) -> bool:
+    import time  # noqa: PLC0415
+
+    now = time.monotonic()
+    if now - _last_scan.get(name, -1e12) < every_seconds:
+        return False
+    _last_scan[name] = now
+    return True
+
+
+def kiko(enqueue=None) -> dict[str, int]:
+    """Kiko 0.7 background work: monitors, webhooks, WhatsApp approval alerts, proactive
+    scan, goal reviews and the Monday project reports. Each part is isolated."""
+    from datetime import date  # noqa: PLC0415
+
+    from app.autonomy.proactive import ProactiveScanner  # noqa: PLC0415
+    from app.autonomy.service import AutonomyService  # noqa: PLC0415
+    from app.business.operations import OperationsService  # noqa: PLC0415
+    from app.business.projects import ProjectsService  # noqa: PLC0415
+    from app.connectors.whatsapp import WhatsAppService  # noqa: PLC0415
+    from app.ecosystem.events import EventService  # noqa: PLC0415
+
+    if enqueue is None:
+        from app.api.routes.autopilot import enqueue_job as enqueue  # noqa: PLC0415
+
+    stats: dict[str, int] = {}
+    settings = get_settings()
+    steps = [
+        ("monitors", lambda s: OperationsService(s).run_due(), 0),
+        ("webhooks", lambda s: EventService(s).deliver_due(), 0),
+        ("whatsapp_alerts", lambda s: WhatsAppService(s).notify_pending_approvals(), 0),
+        (
+            "suggestions",
+            lambda s: ProactiveScanner(s).scan_all()["suggestions"],
+            settings.autonomy_scan_interval_minutes * 60,
+        ),
+        (
+            "goal_reviews",
+            lambda s: [enqueue(str(j.id)) for j in AutonomyService(s).due_reviews()].__len__(),
+            3600,
+        ),
+        (
+            "project_reports",
+            lambda s: ProjectsService(s).weekly_reports() if date.today().weekday() == 0 else 0,
+            6 * 3600,
+        ),
+    ]
+    for name, step, every in steps:
+        if every and not _due(name, every):
+            continue
+        try:
+            with SessionLocal() as session:
+                stats[name] = int(step(session) or 0)
+        except Exception:  # noqa: BLE001 - one failing part must not stop the others
+            logger.exception("kiko_pass_failed", extra={"part": name})
+    if any(stats.values()):
+        logger.info("kiko_pass", extra=stats)
+    return stats
+
+
 def run_pass(service: AutomationService) -> None:
     run_once(service)
     maintain()
@@ -56,6 +119,7 @@ def run_pass(service: AutomationService) -> None:
         autopilot()
     except Exception:  # one failing provider must not stop automations
         logger.exception("autopilot_pass_failed")
+    kiko()
 
 
 def main() -> None:

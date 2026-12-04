@@ -39,6 +39,42 @@ from app.services.execution_state_service import ExecutionStateService
 logger = logging.getLogger(__name__)
 
 
+def record_verification(
+    session: Session, execution: TaskExecution, status: str, detail: str
+) -> None:
+    from app.autonomy.service import AutonomyService  # noqa: PLC0415
+    from app.models.autonomy import ActionVerification  # noqa: PLC0415
+
+    session.add(
+        ActionVerification(
+            execution_id=execution.id, tool_name=execution.tool_name, status=status, detail=detail
+        )
+    )
+    if status != "failed":
+        return
+    command = session.scalar(
+        select(Command)
+        .join(Plan, Plan.command_id == Command.id)
+        .join(Task, Task.plan_id == Plan.id)
+        .where(Task.id == execution.task_id)
+    )
+    if command is None:
+        return
+    AutonomyService(session).suggest(
+        command.workspace_id,
+        command.user_id,
+        kind="verification_failed",
+        dedupe_key=f"verification:{execution.id}",
+        title=f"Confirmar o resultado de «{execution.tool_name}»",
+        rationale=detail,
+        action={"type": "none"},
+        priority="high",
+        related_type="command",
+        related_id=command.id,
+        href=f"/dashboard/commands/{command.id}",
+    )
+
+
 class ExecutionWorker:
     def __init__(
         self,
@@ -85,7 +121,34 @@ class ExecutionWorker:
                 definition.max_retries if "definition" in locals() else 0,
             )
         duration_ms = round((time.perf_counter() - started) * 1000)
-        return self._succeed(execution_id, validated_output.model_dump(mode="json"), duration_ms)
+        dumped = validated_output.model_dump(mode="json")
+        result = self._succeed(execution_id, dumped, duration_ms)
+        self._verify(execution_id, context, payload.model_dump(mode="json"), dumped)
+        return result
+
+    def _verify(
+        self,
+        execution_id: UUID,
+        context: ExecutionContext,
+        input_payload: dict[str, object],
+        output: dict[str, object],
+    ) -> None:
+        """Read the effect back (app.autonomy.verification). Never fails the execution: a
+        write must not be repeated blindly, so a failed check is reported instead."""
+        from app.autonomy.verification import verify_execution  # noqa: PLC0415
+
+        try:
+            with self.session_factory() as session:
+                execution = session.get(TaskExecution, execution_id)
+                if execution is None:
+                    return
+                verdict = verify_execution(
+                    self.registry, context, execution.tool_name, input_payload, output
+                )
+                record_verification(session, execution, verdict.status, verdict.detail)
+                session.commit()
+        except Exception:
+            logger.exception("action_verification_error", extra={"execution": str(execution_id)})
 
     def _claim(self, execution_id: UUID):
         with self.session_factory() as session:

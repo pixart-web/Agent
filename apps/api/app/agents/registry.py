@@ -1,7 +1,10 @@
 from app.agents.base import SpecializedAgent
 from app.agents.exceptions import AgentNotRegisteredError
 from app.agents.specialists.development import AGENT as DEVELOPMENT
+from app.agents.specialists.finance import AGENT as FINANCE
 from app.agents.specialists.marketing import AGENT as MARKETING
+from app.agents.specialists.operations import AGENT as OPERATIONS
+from app.agents.specialists.projects import AGENT as PROJECTS
 from app.agents.specialists.sales import AGENT as SALES
 from app.agents.specialists.support import AGENT as SUPPORT
 
@@ -23,4 +26,6 @@ class SpecializedAgentRegistry:
 
 
 def build_agent_registry() -> SpecializedAgentRegistry:
-    return SpecializedAgentRegistry((MARKETING, SALES, SUPPORT, DEVELOPMENT))
+    return SpecializedAgentRegistry(
+        (MARKETING, SALES, SUPPORT, DEVELOPMENT, OPERATIONS, FINANCE, PROJECTS)
+    )

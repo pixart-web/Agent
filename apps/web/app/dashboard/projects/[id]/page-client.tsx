@@ -10,6 +10,7 @@ import { useParams } from '../../../../lib/route-params';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 
 import { DashboardNav } from '../../../../components/dashboard-nav';
+import { ProjectWorkPanel } from '../../../../components/kiko-os/project-work-panel';
 import { StatusBadge } from '../../../../components/status-badge';
 import { useAuthenticatedUser } from '../../../../lib/use-authenticated-user';
 import {
@@ -19,13 +20,19 @@ import {
   updateProject,
   updateProjectMilestone,
 } from '../../../../lib/workflow-client';
-import { CanEdit, EditFieldset } from '../../../../lib/workspace-access';
+import {
+  CanEdit,
+  canEdit,
+  EditFieldset,
+  useWorkspaceAccess,
+} from '../../../../lib/workspace-access';
 import { label, serverText } from '../../../../lib/labels';
 import { failureMessage } from '../../../../lib/api-messages';
 
 export default function ProjectPage() {
   const { id } = useParams<{ id: string }>();
   const { user, loading: authLoading } = useAuthenticatedUser();
+  const { role } = useWorkspaceAccess();
   const [project, setProject] = useState<ProjectDetail | null>(null);
   const [milestone, setMilestone] = useState('');
   const [resourceId, setResourceId] = useState('');
@@ -272,6 +279,7 @@ export default function ProjectPage() {
           </ol>
         </section>
       </div>
+      <ProjectWorkPanel projectId={id} editable={canEdit(role)} />
     </main>
   );
 }

@@ -163,6 +163,18 @@ const SERVER_TEXT: Record<string, string> = {
 };
 
 const SERVER_PATTERNS: [RegExp, (match: RegExpExecArray) => string][] = [
+  [
+    /^Kiko requests permission: (.+)$/,
+    (m) => `O Kiko pede autorização: ${m[1]}`,
+  ],
+  [
+    /^Allow (\S+) for task '(.+?)'\.([\s\S]*)$/,
+    (m) =>
+      `Autorizar ${m[1]} na tarefa «${m[2]}».` +
+      (m[3].includes('will execute with the recorded payload')
+        ? ' A ação aprovada corre com os dados e o risco registados.'
+        : m[3]),
+  ],
   [/^Created project (.+)$/, (m) => `Projeto criado: ${m[1]}`],
   [
     /^Added project member (.+)$/,

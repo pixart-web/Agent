@@ -344,6 +344,16 @@ class MetaAdsProvider:
 def social_provider(
     provider: str, settings: Settings, transport: httpx.BaseTransport | None = None
 ) -> SocialProvider:
+    from app.autopilot.networks import LinkedInSocialProvider, TikTokSocialProvider  # noqa: PLC0415
+
+    if provider == "linkedin":
+        if not settings.linkedin_integration_enabled:
+            raise ProviderError("The LinkedIn integration is disabled on this installation")
+        return LinkedInSocialProvider(settings, transport)
+    if provider == "tiktok":
+        if not settings.tiktok_integration_enabled:
+            raise ProviderError("The TikTok integration is disabled on this installation")
+        return TikTokSocialProvider(settings, transport)
     if provider == "meta":
         if not settings.meta_integration_enabled:
             raise ProviderError("The Meta integration is disabled on this installation")
@@ -354,6 +364,12 @@ def social_provider(
 def ads_provider(
     provider: str, settings: Settings, transport: httpx.BaseTransport | None = None
 ) -> AdsProvider:
+    if provider == "google_ads":
+        from app.autopilot.networks import GoogleAdsProvider  # noqa: PLC0415
+
+        if not settings.google_ads_integration_enabled:
+            raise ProviderError("The Google Ads integration is disabled on this installation")
+        return GoogleAdsProvider(settings, transport)
     if provider == "meta":
         if not settings.meta_integration_enabled:
             raise ProviderError("The Meta integration is disabled on this installation")

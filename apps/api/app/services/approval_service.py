@@ -1,3 +1,4 @@
+import logging
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -26,6 +27,8 @@ from app.services.codex_run_service import CodexRunService
 from app.services.execution_queue_service import ExecutionQueueService
 from app.services.workflow_errors import WorkflowConflictError, WorkflowNotFoundError
 from app.workspaces.scope import active_workspace_id
+
+logger = logging.getLogger(__name__)
 
 
 class ApprovalService:
@@ -220,6 +223,7 @@ class ApprovalService:
             raise
         self.session.refresh(approval)
         self.session.refresh(execution)
+        self._learn(user_id, action.tool_name, approved=True, reason=data.reason)
         return approval, execution
 
     def reject(self, approval_id: UUID, user_id: UUID, data: ApprovalDecision):
@@ -256,4 +260,24 @@ class ApprovalService:
             self.session.rollback()
             raise
         self.session.refresh(approval)
+        self._learn(user_id, action.tool_name, approved=False, reason=data.reason)
         return approval
+
+    def _learn(self, user_id: UUID, tool_name: str, *, approved: bool, reason: str | None) -> None:
+        """Progressive trust and preference memory (app.autonomy). Best effort: a learning
+        failure never changes the decision that was just recorded."""
+        from app.autonomy.service import AutonomyService  # noqa: PLC0415
+        from app.models.user import User  # noqa: PLC0415
+
+        try:
+            user = self.session.get(User, user_id)
+            if user is None or user.active_workspace_id is None:
+                return
+            autonomy = AutonomyService(self.session)
+            if approved:
+                autonomy.record_tool_decision(user_id, user.active_workspace_id, tool_name)
+            elif reason:
+                autonomy.learn_from_rejection(user_id, user.active_workspace_id, tool_name, reason)
+        except Exception:
+            self.session.rollback()
+            logger.exception("autonomy_learning_failed")

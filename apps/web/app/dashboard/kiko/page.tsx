@@ -6,6 +6,7 @@ import { FormEvent, useEffect, useState } from 'react';
 import type { Conversation } from '@agent/shared';
 
 import { DashboardNav } from '../../../components/dashboard-nav';
+import { VoiceButton } from '../../../components/kiko-os/voice-button';
 import { useAuthenticatedUser } from '../../../lib/use-authenticated-user';
 import {
   createConversation,
@@ -100,6 +101,7 @@ export default function KikoPage() {
               </button>
             </div>
           </form>
+          <VoiceButton />
         </CanEdit>
         {error && (
           <p className="form-message" role="alert">

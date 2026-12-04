@@ -127,8 +127,18 @@ load_secrets() {
   set -a; . "$SECRETS"; set +a
 }
 
+# Fernet key for connector credentials and webhook secrets (0.7). Added once to existing
+# installs; never printed.
+ensure_integration_key() {
+  grep -q '^INTEGRATION_ENCRYPTION_KEY=' "$SECRETS" && return 0
+  umask 077
+  echo "INTEGRATION_ENCRYPTION_KEY=$(openssl rand 32 | base64 | tr '+/' '-_')" >> "$SECRETS"
+  umask 022
+}
+
 # Environment shared by the API and background processes.
 write_api_env() {
+  ensure_integration_key
   load_secrets
   umask 077
   # Written to a temporary file and renamed: background services source api.env while the
@@ -172,6 +182,15 @@ CALENDAR_INTEGRATION_ENABLED=false
 GITHUB_INTEGRATION_ENABLED=false
 CODEX_INTEGRATION_ENABLED=false
 OUTBOX_POLL_INTERVAL_SECONDS=2
+INTEGRATION_ENCRYPTION_KEY=$INTEGRATION_ENCRYPTION_KEY
+# Kiko 0.7: autonomy, local speech (Whisper), ecosystem. Everything stays on this Mac.
+AUTONOMY_AUTO_PLAN=true
+PUBLIC_API_URL=http://localhost:$API_PORT
+SPEECH_MODEL_DIR=$H/models/whisper
+SSO_SIGNING_KEY_FILE=$H/sso-signing-key.pem
+# Local only: lets webhooks be tested against a receiver on this Mac (http://127.0.0.1:...).
+WEBHOOK_ALLOW_PRIVATE_HOSTS=true
+DESKTOP_UPDATE_MANIFEST=$H/updates/latest.json
 EOF
   grep -E '^[A-Z_]+=' "$OVERRIDES" >> "$tmp" || true
   mv -f "$tmp" "$RUN/api.env"

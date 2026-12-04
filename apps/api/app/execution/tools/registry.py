@@ -1,8 +1,11 @@
+from dataclasses import replace
+
 from app.core.config import Settings
 from app.crm.client_service import ClientManagementService
 from app.crm.service import CrmService
 from app.execution.registry import ToolDefinition, ToolRegistry
 from app.execution.tools.autopilot import autopilot_tool_definitions
+from app.execution.tools.business import business_tool_definitions
 from app.execution.tools.calendar import calendar_tool_definitions
 from app.execution.tools.client_management import client_management_tool_definitions
 from app.execution.tools.codex import codex_tool_definitions
@@ -33,7 +36,18 @@ from app.knowledge.service import KnowledgeService
 from app.marketing.service import MarketingService
 from app.models.workflow_enums import RiskLevel
 
-ALL_AGENTS = frozenset({"supervisor", "marketing", "sales", "support", "development"})
+ALL_AGENTS = frozenset(
+    {
+        "supervisor",
+        "marketing",
+        "sales",
+        "support",
+        "development",
+        "operations",
+        "finance",
+        "projects",
+    }
+)
 
 
 def build_tool_registry(
@@ -138,10 +152,31 @@ def build_tool_registry(
         registry.register(definition)
     for definition in marketing_tool_definitions(service=marketing_service):
         registry.register(definition)
+    for definition in business_tool_definitions():
+        registry.register(definition)
     for definition in autopilot_tool_definitions():
         registry.register(definition)
     for definition in github_tool_definitions(
         settings=settings, client_factory=github_client_factory
     ):
         registry.register(definition)
+    _grant_business_agents(registry)
     return registry
+
+
+def _grant_business_agents(registry: ToolRegistry) -> None:
+    """The Operations, Finance and Projects agents reuse shared CRM, Calendar, Email and
+    Knowledge tools: grant each of them exactly the shared tools its allow-list names."""
+    from app.agents.specialists.finance import AGENT as FINANCE  # noqa: PLC0415
+    from app.agents.specialists.operations import AGENT as OPERATIONS  # noqa: PLC0415
+    from app.agents.specialists.projects import AGENT as PROJECTS  # noqa: PLC0415
+
+    for agent in (OPERATIONS, FINANCE, PROJECTS):
+        for key, definition in list(registry._tools.items()):
+            if (
+                definition.name in agent.allowed_tools
+                and agent.agent_id not in definition.agent_types
+            ):
+                registry._tools[key] = replace(
+                    definition, agent_types=definition.agent_types | {agent.agent_id}
+                )

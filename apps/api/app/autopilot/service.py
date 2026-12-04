@@ -89,6 +89,12 @@ CONTENT_TYPE_FOR_FORMAT = {
 }
 
 
+def _extra_handlers():
+    from app.autonomy.jobs import JOB_HANDLERS  # noqa: PLC0415
+
+    return JOB_HANDLERS
+
+
 class AutopilotError(Exception):
     status_code = 422
 
@@ -436,6 +442,8 @@ class AutopilotService:
                 from app.autopilot.images import generate_images  # noqa: PLC0415
 
                 result = generate_images(self, job)
+            elif job.kind in _extra_handlers():
+                result = _extra_handlers()[job.kind](self.session, job, provider)
             else:
                 result = self._report(job, provider)
         except (AIError, AutopilotError, ValueError, OSError) as error:
@@ -666,6 +674,22 @@ class AutopilotService:
         self.brand(actor, value.brand_id)
         if value.provider == "meta" and not self.settings.meta_integration_enabled:
             raise AutopilotConflict("The Meta integration is disabled on this installation")
+        expected = {
+            "facebook": "meta",
+            "instagram": "meta",
+            "linkedin": "linkedin",
+            "tiktok": "tiktok",
+        }
+        if value.provider != "simulation" and expected[value.platform] != value.provider:
+            raise AutopilotConflict("This provider does not publish to that network")
+        enabled = {
+            "linkedin": self.settings.linkedin_integration_enabled,
+            "tiktok": self.settings.tiktok_integration_enabled,
+        }
+        if value.provider in enabled and not enabled[value.provider]:
+            raise AutopilotConflict(
+                f"The {value.provider} integration is disabled on this installation"
+            )
         existing = self.session.scalar(
             select(SocialAccount).where(
                 SocialAccount.workspace_id == actor.workspace_id,
@@ -1041,6 +1065,22 @@ class AutopilotService:
             self._campaign(actor, value.marketing_campaign_id)
         if value.provider == "meta" and not self.settings.meta_integration_enabled:
             raise AutopilotConflict("The Meta integration is disabled on this installation")
+        expected = {
+            "facebook": "meta",
+            "instagram": "meta",
+            "linkedin": "linkedin",
+            "tiktok": "tiktok",
+        }
+        if value.provider != "simulation" and expected[value.platform] != value.provider:
+            raise AutopilotConflict("This provider does not publish to that network")
+        enabled = {
+            "linkedin": self.settings.linkedin_integration_enabled,
+            "tiktok": self.settings.tiktok_integration_enabled,
+        }
+        if value.provider in enabled and not enabled[value.provider]:
+            raise AutopilotConflict(
+                f"The {value.provider} integration is disabled on this installation"
+            )
         ad = AdCampaign(
             workspace_id=actor.workspace_id,
             created_by=actor.user_id,

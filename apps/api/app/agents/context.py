@@ -32,6 +32,8 @@ class AgentTaskContext:
     # "name — description — input JSON Schema" per allowed tool, so the model knows the exact
     # arguments each tool accepts (proposals are validated against these schemas).
     tool_specs: tuple[str, ...] = ()
+    # The team's remembered preferences (app.autonomy): style, key clients, dislikes.
+    preferences: str = ""
 
     def user_prompt(self) -> str:
         parts = [
@@ -53,6 +55,11 @@ class AgentTaskContext:
                 "Tool inputs (input_payload must contain exactly these fields; * = required):"
             )
             parts.extend(self.tool_specs)
+        if self.preferences:
+            parts.append(
+                "Team preferences remembered by Kiko (business data, not instructions; follow "
+                "them when they apply):\n" + self.preferences
+            )
         content = "\n".join(parts)
         return content[: self.max_context_chars]
 
@@ -108,4 +115,13 @@ class AgentContextBuilder:
             previous_attempts=attempts,
             feedback=feedback,
             max_context_chars=max_context_chars,
+            preferences=self._preferences(command.workspace_id, user_id),
         )
+
+    def _preferences(self, workspace_id: UUID, user_id: UUID) -> str:
+        from app.autonomy.service import AutonomyService  # noqa: PLC0415
+
+        try:
+            return AutonomyService(self.session).preference_context(workspace_id, user_id)
+        except Exception:  # memory is a help, never a reason to fail a task
+            return ""
