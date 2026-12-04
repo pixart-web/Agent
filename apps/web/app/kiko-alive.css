@@ -2968,19 +2968,31 @@ main select:not([class]) {
   gap: 0.75rem;
 }
 .kos-timeline li {
-  border-left: 3px solid rgba(37, 99, 235, 0.45);
-  padding-left: 0.85rem;
+  --kos-dot: rgb(37, 99, 235);
+  position: relative;
+  border-left: 1px solid rgba(100, 116, 139, 0.35);
+  padding-left: 1rem;
   display: grid;
   gap: 0.2rem;
 }
+.kos-timeline li::before {
+  content: '';
+  position: absolute;
+  left: -4px;
+  top: 0.35rem;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--kos-dot);
+}
 .kos-timeline li[data-kind='approval'] {
-  border-color: rgba(217, 119, 6, 0.6);
+  --kos-dot: rgb(217, 119, 6);
 }
 .kos-timeline li[data-kind='auto'] {
-  border-color: rgba(22, 163, 74, 0.6);
+  --kos-dot: rgb(22, 163, 74);
 }
 .kos-timeline li[data-kind='event'] {
-  border-color: rgba(100, 116, 139, 0.5);
+  --kos-dot: rgb(100, 116, 139);
 }
 .kos-secret code {
   display: block;
