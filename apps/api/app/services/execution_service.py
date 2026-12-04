@@ -161,6 +161,12 @@ class ExecutionService:
             action.risk_level = effective_risk
             action.action_fingerprint = current_fingerprint
             requires_approval = definition.requires_approval or effective_risk != RiskLevel.GREEN
+            if (
+                requires_approval
+                and action.status != TaskActionStatus.APPROVED
+                and self._trusted(action, definition, effective_risk, user_id)
+            ):
+                action.status = TaskActionStatus.APPROVED
             if requires_approval and action.status != TaskActionStatus.APPROVED:
                 approval = self._request_approval(action, task, user_id)
                 self.codex_runs.ensure_for_action(action, user_id, CodexRunStatus.WAITING_APPROVAL)
@@ -226,6 +232,35 @@ class ExecutionService:
         if execution is None:
             raise WorkflowNotFoundError("Execution not found")
         return execution
+
+    def _trusted(self, action: TaskAction, definition, risk: RiskLevel, user_id: UUID) -> bool:
+        """Progressive trust: a yellow action whose tool the workspace set to `auto` (within the
+        policy's hours and daily limit) runs without asking. Red actions, Codex and tools that
+        always require approval never do. Every such decision is audited."""
+        if risk != RiskLevel.YELLOW or definition.requires_approval:
+            return False
+        if action.tool_name.startswith("codex."):
+            return False
+        from app.autonomy.service import AutonomyService  # noqa: PLC0415
+        from app.models.user import User  # noqa: PLC0415
+
+        user = self.session.get(User, user_id)
+        workspace_id = user.active_workspace_id if user else None
+        kind = f"tool:{action.tool_name}"
+        if workspace_id is None or not AutonomyService(self.session).allows_auto(
+            workspace_id, kind
+        ):
+            return False
+        self.audit.record(
+            actor_type=ActorType.KIKO,
+            actor_id=None,
+            event_type=f"autonomy_auto_approved:{workspace_id}",
+            resource_type=kind,
+            resource_id=action.id,
+            metadata={"tool": action.tool_name, "risk": risk.value},
+            correlation_id=action.correlation_id,
+        )
+        return True
 
     def _request_approval(self, action: TaskAction, task, user_id: UUID) -> ApprovalRequest:
         existing = self.executions.pending_approval_for_action(action.id)

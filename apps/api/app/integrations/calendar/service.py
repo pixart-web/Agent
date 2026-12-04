@@ -326,13 +326,22 @@ class CalendarService:
         refresh_token = secrets.get("refresh_token")
         if not isinstance(refresh_token, str):
             raise CalendarAuthenticationError("Calendar account has no refresh token")
+        if account.provider == "microsoft":
+            from app.integrations.microsoft.graph import GraphCalendarProvider  # noqa: PLC0415
+            from app.integrations.microsoft.oauth import MicrosoftOAuthClient  # noqa: PLC0415
+
+            return GraphCalendarProvider(
+                MicrosoftOAuthClient(self.settings).refresh(refresh_token),
+                self.settings.calendar_api_timeout_seconds,
+            )
         token = self.oauth.refresh(refresh_token)
         return self.provider_factory(token, self.settings, self.policy)
 
     def _owned(self, session: Session, account_id: UUID, user_id: UUID) -> IntegrationAccount:
-        account = IntegrationAccountRepository(session).get_owned(
+        repository = IntegrationAccountRepository(session)
+        account = repository.get_owned(
             account_id, user_id, "google_calendar"
-        )
+        ) or repository.get_owned(account_id, user_id, "microsoft")
         if account is None:
             raise CalendarNotFoundError("Calendar account was not found")
         if account.status != IntegrationAccountStatus.CONNECTED:

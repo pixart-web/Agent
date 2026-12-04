@@ -428,6 +428,13 @@ class PixartConnectionService:
             )
         )
         try:
+            self.db.flush()
+            app = self.db.get(PixartApplication, connection.application_id)
+            from app.ecosystem.events import from_pixart  # noqa: PLC0415
+
+            from_pixart(
+                self.db, connection.workspace_id, app.key if app else "app", event_type, payload
+            )
             self.db.commit()
         except IntegrityError:
             self.db.rollback()

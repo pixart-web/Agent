@@ -11,6 +11,9 @@ EXPECTED_AGENT_IDS = {
     "sales",
     "support",
     "development",
+    "operations",
+    "finance",
+    "projects",
 }
 
 

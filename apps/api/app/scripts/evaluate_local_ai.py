@@ -47,6 +47,11 @@ AGENTS = [
     AvailableAgent(
         id="development", name="Development", description="Software, bugs and technical work"
     ),
+    AvailableAgent(
+        id="operations", name="Operations", description="Sites, certificates, backups, hosting"
+    ),
+    AvailableAgent(id="finance", name="Finance", description="Invoices, expenses and cash flow"),
+    AvailableAgent(id="projects", name="Projects", description="Client projects and reports"),
     AvailableAgent(id="supervisor", name="Supervisor", description="Coordination and reporting"),
 ]
 

@@ -144,7 +144,10 @@ def test_calendar_tool_catalog_enforces_risk_approval_and_agent_allowlists() -> 
     assert read.risk_level == RiskLevel.GREEN and not read.requires_approval
     assert create.risk_level == RiskLevel.YELLOW and create.requires_approval
     assert create.max_retries == 0
-    assert create.agent_types == frozenset({"support", "sales", "marketing"})
+    # Operations and Projects schedule work too (their allow-lists name the tool).
+    assert create.agent_types == frozenset(
+        {"support", "sales", "marketing", "operations", "projects"}
+    )
     assert "development" not in create.agent_types
 
 

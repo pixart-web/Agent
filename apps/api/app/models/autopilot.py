@@ -110,8 +110,13 @@ class SocialAccount(Base):
 
     __tablename__ = "social_accounts"
     __table_args__ = (
-        CheckConstraint("platform IN ('facebook', 'instagram')", name="ck_social_platform"),
-        CheckConstraint("provider IN ('simulation', 'meta')", name="ck_social_provider"),
+        CheckConstraint(
+            "platform IN ('facebook', 'instagram', 'linkedin', 'tiktok')",
+            name="ck_social_platform",
+        ),
+        CheckConstraint(
+            "provider IN ('simulation', 'meta', 'linkedin', 'tiktok')", name="ck_social_provider"
+        ),
         CheckConstraint(
             "status IN ('connected', 'disconnected', 'error')", name="ck_social_status"
         ),
@@ -196,7 +201,9 @@ class AdCampaign(Base):
             "'app_promotion')",
             name="ck_ad_campaign_objective",
         ),
-        CheckConstraint("provider IN ('simulation', 'meta')", name="ck_ad_campaign_provider"),
+        CheckConstraint(
+            "provider IN ('simulation', 'meta', 'google_ads')", name="ck_ad_campaign_provider"
+        ),
         CheckConstraint("daily_budget >= 0 AND total_budget >= 0", name="ck_ad_campaign_budget"),
     )
 
@@ -242,7 +249,8 @@ class AutopilotJob(Base):
     __table_args__ = (
         CheckConstraint(
             "kind IN ('content_generation', 'recommendations', 'report', 'email_triage', "
-            "'image_generation')",
+            "'image_generation', 'goal_planning', 'goal_review', 'ticket_reply', "
+            "'project_report', 'meeting_minutes', 'document_ocr')",
             name="ck_autopilot_job_kind",
         ),
         CheckConstraint(

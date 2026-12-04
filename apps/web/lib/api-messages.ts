@@ -4,6 +4,93 @@
  * through `apiMessage()`. Unknown messages are shown as they are.
  */
 const MESSAGES: Record<string, string> = {
+  // Kiko 0.7: autonomy, business agents, connectors and ecosystem
+  'A phone number is required': 'Indica um número de telefone.',
+  'Add at least one website origin': 'Indica pelo menos um domínio do site.',
+  'App was not found': 'Aplicação não encontrada.',
+  'Choose a period of up to one year': 'Escolhe um período de até um ano.',
+  'Choose at least one event': 'Escolhe pelo menos um evento.',
+  'Connected account was not found': 'Conector não encontrado.',
+  'Expense was not found': 'Despesa não encontrada.',
+  'Goal was not found': 'Objetivo não encontrado.',
+  'Local transcription is disabled on this installation':
+    'A transcrição local está desativada nesta instalação.',
+  'Meeting was not found': 'Reunião não encontrada.',
+  'Memory was not found': 'Memória não encontrada.',
+  'Monitor was not found': 'Monitor não encontrado.',
+  'No speech was recognised in the recording':
+    'Não foi reconhecida fala na gravação.',
+  'No speech was recognised': 'Não foi reconhecida fala na gravação.',
+  'Voice notes are limited to 10 MB':
+    'As notas de voz estão limitadas a 10 MB.',
+  'Not a file service': 'Este conector não é um serviço de ficheiros.',
+  'Only accepted proposals can be invoiced':
+    'Só propostas aceites podem ser faturadas.',
+  'Only drafts can be changed': 'Só rascunhos podem ser alterados.',
+  'Only drafts can be issued': 'Só rascunhos podem ser emitidos.',
+  'Only issued invoices can be marked as paid':
+    'Só faturas emitidas podem ser marcadas como pagas.',
+  'Only owners, admins and managers can do this':
+    'Só donos, administradores e gestores podem fazer isto.',
+  'Paid invoices cannot be cancelled here':
+    'Faturas pagas não podem ser anuladas aqui (emite uma nota de crédito no programa de faturação).',
+  'Post was not found': 'Artigo não encontrado.',
+  'Proposal was not found': 'Proposta não encontrada.',
+  'Report was not found': 'Relatório não encontrado.',
+  'Rule was not found': 'Regra não encontrada.',
+  'Step was not found': 'Passo não encontrado.',
+  'Suggestion was not found': 'Sugestão não encontrada.',
+  'The active window must end after it starts':
+    'O horário tem de terminar depois de começar.',
+  'The file is too large to import':
+    'O ficheiro é demasiado grande para importar.',
+  'The file service is unreachable': 'O serviço de ficheiros não responde.',
+  'The file service refused the credentials; reconnect it':
+    'O serviço de ficheiros recusou as credenciais; volta a ligá-lo.',
+  'The logo must be an https address or an embedded image':
+    'O logótipo tem de ser um endereço https ou uma imagem embutida.',
+  'The recording is no longer available': 'A gravação já não está disponível.',
+  'The recording must have between 1 byte and 200 MB':
+    'A gravação tem de ter até 200 MB.',
+  'The site address is required': 'Indica o endereço do site.',
+  'The ticket is closed': 'Este pedido de suporte está fechado.',
+  'The webhook host does not resolve':
+    'O endereço do webhook não existe (DNS).',
+  'This account is in simulation mode; connect it live to browse files':
+    'Este conector está em simulação; passa-o a produção para ver ficheiros.',
+  'This account is in simulation mode; connect it live to import files':
+    'Este conector está em simulação; passa-o a produção para importar ficheiros.',
+  'This address cannot be monitored':
+    'Este endereço não pode ser monitorizado.',
+  'This kind of action always needs a person':
+    'Este tipo de ação precisa sempre de uma pessoa.',
+  'This step was already started': 'Este passo já foi iniciado.',
+  'This suggestion was already decided': 'Esta sugestão já foi decidida.',
+  'Ticket was not found': 'Pedido de suporte não encontrado.',
+  'Time entry was not found': 'Registo de horas não encontrado.',
+  'Triage entry was not found': 'Email triado não encontrado.',
+  'Unknown agent': 'Agente desconhecido.',
+  'Use a domain name, for example pixart.pt':
+    'Usa um nome de domínio, por exemplo pixart.pt.',
+  'Use a host name, for example pixart.pt':
+    'Usa um nome de servidor, por exemplo pixart.pt.',
+  'Use an absolute folder path': 'Usa o caminho completo da pasta.',
+  'Use full origins, for example https://cliente.pt':
+    'Usa domínios completos, por exemplo https://cliente.pt.',
+  'Webhook was not found': 'Webhook não encontrado.',
+  'Webhooks cannot target private or local addresses':
+    'Os webhooks não podem apontar para endereços privados ou locais.',
+  'Webhooks must use https': 'Os webhooks têm de usar https.',
+  'Widget was not found': 'Widget não encontrado.',
+  'Workspace was not found': 'Workspace não encontrado.',
+  'Only simulation accounts accept simulated messages':
+    'Só conectores em simulação aceitam mensagens simuladas.',
+  'Microsoft 365 is not configured on this installation':
+    'O Microsoft 365 não está configurado nesta instalação.',
+  'Use a PDF or an image (PNG, JPG, WEBP)':
+    'Usa um PDF ou uma imagem (PNG, JPG, WEBP).',
+  'Documents are limited to 25 MB': 'Os documentos estão limitados a 25 MB.',
+  // Kiko 0.7: autonomy, business agents, connectors and ecosystem
   // Pixart product connections
   'No connector exists for this product yet':
     'Ainda não existe conector para este produto (falta um contrato de API verificado).',
@@ -696,6 +783,10 @@ const MESSAGES: Record<string, string> = {
 
 // Messages that carry a value (a name, a status, a model).
 const PATTERNS: [RegExp, (m: RegExpExecArray) => string][] = [
+  [
+    /^Missing for live mode: (.+)$/,
+    (m) => `Faltam dados para o modo de produção: ${m[1]}.`,
+  ],
   [
     /^Scopes must be a subset of: (.+)$/,
     (m) => `As permissões pedidas têm de estar entre: ${m[1]}.`,

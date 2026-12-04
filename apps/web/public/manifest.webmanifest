@@ -1,0 +1,19 @@
+{
+  "name": "Kiko — Decisões",
+  "short_name": "Kiko",
+  "description": "Aprovações e sugestões do Kiko no telemóvel.",
+  "lang": "pt-PT",
+  "start_url": "/dashboard/mobile",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0b1020",
+  "theme_color": "#2563eb",
+  "icons": [
+    {
+      "src": "/brand/kiko-mark.png",
+      "sizes": "any",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

@@ -280,11 +280,23 @@ class EmailService:
         refresh_token = secrets.get("refresh_token")
         if not isinstance(refresh_token, str):
             raise EmailAuthenticationError("Email account has no refresh token")
+        if account.provider == "microsoft":
+            from app.integrations.microsoft.graph import GraphMailProvider  # noqa: PLC0415
+            from app.integrations.microsoft.oauth import MicrosoftOAuthClient  # noqa: PLC0415
+
+            return GraphMailProvider(
+                MicrosoftOAuthClient(self.settings).refresh(refresh_token),
+                self.settings.email_api_timeout_seconds,
+                self.settings.email_max_body_chars,
+            )
         token = self.oauth.refresh(refresh_token)
         return self.provider_factory(token, self.settings, self.policy)
 
     def _owned(self, session: Session, account_id: UUID, user_id: UUID) -> IntegrationAccount:
-        account = IntegrationAccountRepository(session).get_owned(account_id, user_id, "gmail")
+        repository = IntegrationAccountRepository(session)
+        account = repository.get_owned(account_id, user_id, "gmail") or repository.get_owned(
+            account_id, user_id, "microsoft"
+        )
         if not account:
             raise EmailNotFoundError("Email account was not found")
         if account.status != IntegrationAccountStatus.CONNECTED:

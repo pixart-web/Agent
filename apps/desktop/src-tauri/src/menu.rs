@@ -54,6 +54,18 @@ pub const GO_ITEMS: &[(&str, &str, &str, &str)] = &[
     ),
     ("go.analytics", "Relatórios", "", "/dashboard/analytics/"),
     ("go.agents", "Agentes", "", "/dashboard/agents/"),
+    (
+        "go.autonomy",
+        "Autonomia",
+        "CmdOrCtrl+9",
+        "/dashboard/autonomy/",
+    ),
+    ("go.support", "Suporte", "", "/dashboard/support/"),
+    ("go.finance", "Finanças", "", "/dashboard/finance/"),
+    ("go.ops", "Operações", "", "/dashboard/ops/"),
+    ("go.meetings", "Reuniões", "", "/dashboard/meetings/"),
+    ("go.connectors", "Conectores", "", "/dashboard/connectors/"),
+    ("go.ecosystem", "Ecossistema", "", "/dashboard/ecosystem/"),
 ];
 
 pub fn route_for_menu_id(id: &str) -> Option<&'static str> {
@@ -61,6 +73,7 @@ pub fn route_for_menu_id(id: &str) -> Option<&'static str> {
         "app.settings" => Some("/dashboard/settings/"),
         "file.new_command" => Some("/dashboard/commands/new/"),
         "app.connection" => Some("/desktop/connection/"),
+        "app.updates" => Some("/dashboard/settings/"),
         _ => GO_ITEMS
             .iter()
             .find(|(item_id, ..)| *item_id == id)
@@ -95,6 +108,13 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
                 app,
                 "app.connection",
                 "Ligação ao servidor…",
+                true,
+                None::<&str>,
+            )?,
+            &MenuItem::with_id(
+                app,
+                "app.updates",
+                "Procurar atualizações…",
                 true,
                 None::<&str>,
             )?,

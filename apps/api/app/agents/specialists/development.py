@@ -9,6 +9,13 @@ AGENT = PromptSpecializedAgent(
     system_prompt=SYSTEM_PROMPT,
     allowed_tools=frozenset(
         {
+            "kiko.handoff",
+            "kiko.remember",
+            "wordpress.list_posts",
+            "wordpress.seo_check",
+            "wordpress.create_draft_post",
+            "ops.list_monitors",
+            "ops.list_incidents",
             "internal.echo",
             "internal.summarize",
             "internal.create_note",

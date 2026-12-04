@@ -30,6 +30,23 @@ INITIAL_AGENTS = (
         name="Development",
         description="Supports engineering delivery, quality, and technical operations.",
     ),
+    AgentSeed(
+        id="operations",
+        name="Operations",
+        description=(
+            "Watches sites, certificates, domains, backups and hosting; explains incidents."
+        ),
+    ),
+    AgentSeed(
+        id="finance",
+        name="Finance",
+        description="Invoices, expenses, payment reminders and cash forecast.",
+    ),
+    AgentSeed(
+        id="projects",
+        name="Projects",
+        description="Client projects: status, milestones, time, weekly reports and kick-offs.",
+    ),
 )
 
 

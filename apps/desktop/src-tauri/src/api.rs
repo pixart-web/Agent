@@ -15,17 +15,20 @@ use url::Url;
 use crate::keychain::TokenStore;
 
 pub const REFRESH_COOKIE_NAME: &str = "agent_refresh_token";
-pub const MAX_BODY_BYTES: usize = 25 * 1024 * 1024;
+/// Largest request body the shell forwards (meeting recordings are the biggest uploads).
+pub const MAX_BODY_BYTES: usize = 100 * 1024 * 1024;
 const MAX_PATH_LEN: usize = 2048;
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
 /// Local-AI generation (Supervisor plans, specialist agent runs) runs on the user's own
 /// hardware and can take minutes; the backend bounds it with AI_REQUEST_TIMEOUT_SECONDS.
+/// Voice commands are transcribed locally (Whisper) while the request waits.
 const AI_REQUEST_TIMEOUT: Duration = Duration::from_secs(600);
-const AI_ROUTE_SUFFIXES: [&str; 4] = [
+const AI_ROUTE_SUFFIXES: [&str; 5] = [
     "/generate-plan",
     "/regenerate-plan",
     "/run-agent",
     "/rerun-agent",
+    "/kiko/voice",
 ];
 
 /// Timeout for one request: long only for the AI generation endpoints.
@@ -520,6 +523,10 @@ mod tests {
         );
         assert_eq!(
             request_timeout(&reqwest::Method::POST, "/api/v1/tasks/abc/run-agent"),
+            AI_REQUEST_TIMEOUT
+        );
+        assert_eq!(
+            request_timeout(&reqwest::Method::POST, "/api/v1/kiko/voice"),
             AI_REQUEST_TIMEOUT
         );
         assert_eq!(

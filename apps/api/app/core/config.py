@@ -156,6 +156,46 @@ class Settings(BaseSettings):
     calendar_max_results: int = Field(default=100, ge=1, le=500)
     calendar_api_timeout_seconds: float = Field(default=30, gt=0, le=120)
     calendar_oauth_state_expire_minutes: int = Field(default=10, ge=1, le=60)
+    # --- Kiko 0.7: autonomy, business agents, connectors and ecosystem --------------------
+    # Commands that Kiko creates on its own (goal steps, accepted suggestions, WhatsApp orders)
+    # are planned at once by the supervisor; every action still goes through approvals.
+    autonomy_auto_plan: bool = False
+    autonomy_scan_interval_minutes: int = Field(default=15, ge=1, le=1440)
+    linkedin_integration_enabled: bool = False
+    linkedin_api_base_url: str = "https://api.linkedin.com"
+    linkedin_api_version: str = "202511"
+    tiktok_integration_enabled: bool = False
+    tiktok_api_base_url: str = "https://open.tiktokapis.com"
+    google_ads_integration_enabled: bool = False
+    google_ads_api_base_url: str = "https://googleads.googleapis.com"
+    google_ads_api_version: str = "v21"
+    google_ads_customer_id: str | None = None
+    google_ads_login_customer_id: str | None = None
+    google_ads_developer_token: SecretStr | None = None
+    google_ads_access_token: SecretStr | None = None
+    microsoft_integration_enabled: bool = False
+    microsoft_client_id: str | None = None
+    microsoft_client_secret: SecretStr | None = None
+    microsoft_tenant: str = "common"
+    microsoft_redirect_uri: str | None = None
+    whatsapp_graph_base_url: str = "https://graph.facebook.com"
+    # Vision model for local OCR; empty = AI_LOCAL_MODEL (Gemma 4 reads images).
+    ai_local_vision_model: str = Field(default="", max_length=200)
+    speech_enabled: bool = True
+    speech_model: str = Field(default="small", min_length=1, max_length=64)
+    speech_model_dir: str = "~/.kiko-local/models/whisper"
+    speech_delete_audio: bool = True
+    # Kiko as the identity provider (OIDC) for Pixart apps. Empty issuer = public API URL.
+    sso_issuer: str = ""
+    sso_signing_key_file: str = "~/.kiko-local/sso-signing-key.pem"
+    sso_code_expire_seconds: int = Field(default=120, ge=30, le=600)
+    sso_token_expire_minutes: int = Field(default=60, ge=5, le=1440)
+    public_api_url: str = "http://localhost:8000"
+    webhook_max_attempts: int = Field(default=8, ge=1, le=50)
+    webhook_allow_private_hosts: bool = False
+    # Desktop update channel: a JSON manifest {"version", "notes", "url"} as a local file path
+    # or an https URL. Empty = no channel ("Procurar atualizações" says so).
+    desktop_update_manifest: str = ""
 
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -178,6 +218,13 @@ class Settings(BaseSettings):
         "smtp_host",
         "smtp_username",
         "smtp_password",
+        "google_ads_customer_id",
+        "google_ads_login_customer_id",
+        "google_ads_developer_token",
+        "google_ads_access_token",
+        "microsoft_client_id",
+        "microsoft_client_secret",
+        "microsoft_redirect_uri",
         mode="before",
     )
     @classmethod

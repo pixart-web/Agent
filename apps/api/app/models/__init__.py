@@ -8,6 +8,16 @@ from app.models.approval_comment import ApprovalComment
 from app.models.approval_request import ApprovalRequest
 from app.models.audit_log import AuditLog
 from app.models.automation import Automation, AutomationRun
+from app.models.autonomy import (
+    ActionVerification,
+    AgentGoal,
+    AgentHandoff,
+    AutonomyPolicy,
+    GoalCheckIn,
+    GoalStep,
+    PreferenceMemory,
+    Suggestion,
+)
 from app.models.autopilot import (
     AdCampaign,
     AutopilotJob,
@@ -15,6 +25,17 @@ from app.models.autopilot import (
     MarketingBrandAsset,
     SocialAccount,
     SocialPost,
+)
+from app.models.business import (
+    Expense,
+    Invoice,
+    OpsCheck,
+    OpsIncident,
+    OpsMonitor,
+    ProjectReport,
+    SupportTicket,
+    TicketMessage,
+    TimeEntry,
 )
 from app.models.calendar_reference import CalendarReference
 from app.models.calendar_write_record import CalendarWriteRecord
@@ -30,6 +51,7 @@ from app.models.client_management import (
 from app.models.codex_run import CodexRun
 from app.models.command import Command
 from app.models.commercial import CommercialPlan, WorkspaceSubscription, WorkspaceUsagePeriod
+from app.models.connectors import ConnectorAccount, Meeting, WhatsAppMessage
 from app.models.conversation import Conversation, ConversationMessage
 from app.models.crm import (
     CrmActivity,
@@ -42,6 +64,17 @@ from app.models.crm import (
     CrmOrganizationMember,
     CrmOrganizationTag,
     CrmTag,
+)
+from app.models.ecosystem import (
+    AgencyReport,
+    ClientBranding,
+    EventRule,
+    PlatformEvent,
+    SsoAuthorizationCode,
+    SsoClient,
+    WebhookDelivery,
+    WebhookSubscription,
+    WidgetToken,
 )
 from app.models.email_reference import EmailReference
 from app.models.email_send_record import EmailSendRecord
@@ -93,6 +126,35 @@ from app.models.transactional_email import TransactionalEmailOutbox
 from app.models.user import User
 
 __all__ = [
+    "ActionVerification",
+    "AgentGoal",
+    "AgentHandoff",
+    "AutonomyPolicy",
+    "GoalCheckIn",
+    "GoalStep",
+    "PreferenceMemory",
+    "Suggestion",
+    "Expense",
+    "Invoice",
+    "OpsCheck",
+    "OpsIncident",
+    "OpsMonitor",
+    "ProjectReport",
+    "SupportTicket",
+    "TicketMessage",
+    "TimeEntry",
+    "ConnectorAccount",
+    "Meeting",
+    "WhatsAppMessage",
+    "AgencyReport",
+    "ClientBranding",
+    "EventRule",
+    "PlatformEvent",
+    "SsoAuthorizationCode",
+    "SsoClient",
+    "WebhookDelivery",
+    "WebhookSubscription",
+    "WidgetToken",
     "CrmProposal",
     "EmailTriage",
     "EmbeddedRequest",
