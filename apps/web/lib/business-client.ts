@@ -248,6 +248,16 @@ export type ConnectorList = {
   requirements: Record<string, { credentials: string[]; settings: string[] }>;
   can_manage: boolean;
   public_api_url: string;
+  /** Where Meta reaches Kiko (the local tunnel address while it runs). */
+  webhook_base_url?: string;
+};
+
+export type WhatsAppActivation = {
+  business_account_id: string;
+  display_phone_number: string | null;
+  verified_name: string | null;
+  quality_rating: string | null;
+  name_status: string | null;
 };
 
 export type WhatsAppMessage = {
@@ -306,6 +316,11 @@ export const connectors = {
     apiSend<WhatsAppMessage>('POST', `/connectors/${id}/whatsapp/send`, {
       to,
       body,
+    }),
+  whatsappActivate: (id: string, pin: string, businessAccountId?: string) =>
+    apiSend<WhatsAppActivation>('POST', `/connectors/${id}/whatsapp/activate`, {
+      pin,
+      ...(businessAccountId ? { business_account_id: businessAccountId } : {}),
     }),
   whatsappSimulate: (id: string, to: string, body: string) =>
     apiSend<{ handled: number }>(

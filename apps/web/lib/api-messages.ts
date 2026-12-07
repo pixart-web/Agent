@@ -102,6 +102,13 @@ const MESSAGES: Record<string, string> = {
     'As ligações a produtos Pixart estão desativadas neste servidor.',
   'Integration encryption key is not configured':
     'A chave de cifra das integrações não está configurada no servidor.',
+  'A connector with this name already exists':
+    'Já existe um conector deste serviço com esse nome.',
+  'Only production WhatsApp connectors can be activated':
+    'Só um conector WhatsApp em produção pode ser ativado.',
+  'The PIN must have 6 digits': 'O PIN tem de ter 6 algarismos.',
+  'The access token and the phone number ID are required':
+    'Faltam o token de acesso e o ID do número de telefone.',
   // Pixart ecosystem registry
   'A Pixart product with this key already exists':
     'Já existe um produto Pixart com esta chave.',
@@ -783,6 +790,12 @@ const MESSAGES: Record<string, string> = {
 
 // Messages that carry a value (a name, a status, a model).
 const PATTERNS: [RegExp, (m: RegExpExecArray) => string][] = [
+  [
+    /^Activation failed: Could not find a single WhatsApp Business Account/,
+    () =>
+      'Não foi possível descobrir a conta WhatsApp Business deste token. Indique o ID da conta WhatsApp Business (está em Configuração da API, na Meta).',
+  ],
+  [/^Activation failed: (.+)$/, (m) => `A Meta recusou a ativação: ${m[1]}`],
   [
     /^Missing for live mode: (.+)$/,
     (m) => `Faltam dados para o modo de produção: ${m[1]}.`,

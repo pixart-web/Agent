@@ -272,13 +272,15 @@ export default function ConnectorsPage() {
               {account.provider === 'whatsapp' &&
                 account.mode === 'live' &&
                 data && (
-                  <p className="kos-muted">
-                    Webhook para a Meta:{' '}
-                    <code>
-                      {data.public_api_url.replace(/\/$/, '')}
-                      /api/v1/hooks/whatsapp/{account.id}
-                    </code>
-                  </p>
+                  <WhatsAppSetup
+                    account={account}
+                    webhookBase={
+                      data.webhook_base_url ||
+                      data.public_api_url.replace(/\/$/, '')
+                    }
+                    manage={manage}
+                    onActivated={reload}
+                  />
                 )}
               <div className="kos-row">
                 {(account.provider === 'whatsapp' ||
@@ -417,6 +419,123 @@ function OcrCard({ editable }: { editable: boolean }) {
       )}
       <Alert message={error} />
     </section>
+  );
+}
+
+function WhatsAppSetup({
+  account,
+  webhookBase,
+  manage,
+  onActivated,
+}: {
+  account: ConnectorAccount;
+  webhookBase: string;
+  manage: boolean;
+  onActivated: () => Promise<unknown> | void;
+}) {
+  const [opened, setOpened] = useState(false);
+  const [pin, setPin] = useState('');
+  const [wabaId, setWabaId] = useState('');
+  const [error, setError] = useState('');
+  const { busy, run } = useAction(setError);
+  const settings = account.settings as Record<string, string | undefined>;
+  const url = `${webhookBase}/api/v1/hooks/whatsapp/${account.id}`;
+  const publicUrl = url.startsWith('https://');
+  return (
+    <div className="kos-whatsapp-setup">
+      <p className="kos-muted">
+        Callback URL para a Meta (WhatsApp → Configuração → Webhook):
+      </p>
+      <code className="kos-copy">{url}</code>
+      {!publicUrl && (
+        <p className="autopilot-notice">
+          Este endereço só funciona neste computador. Para a Meta conseguir
+          entregar mensagens, inicie o túnel de teste no Terminal:{' '}
+          <code>scripts/local/kiko-local.sh start tunnel</code> e atualize esta
+          página.
+        </p>
+      )}
+      {settings.activated_at ? (
+        <p className="kos-muted">
+          Número ativo: <strong>{settings.display_phone_number}</strong>
+          {settings.verified_name ? ` (${settings.verified_name})` : ''} ·
+          ativado em {when(settings.activated_at)}
+        </p>
+      ) : (
+        <p className="kos-muted">Número ainda não ativado no Kiko.</p>
+      )}
+      {manage && !opened && (
+        <button
+          type="button"
+          className="secondary-button"
+          onClick={() => setOpened(true)}
+        >
+          {settings.activated_at ? 'Ativar de novo' : 'Ativar número'}
+        </button>
+      )}
+      {manage && opened && (
+        <form
+          className="workflow-form autopilot-inline"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void run(async () => {
+              await connectors.whatsappActivate(account.id, pin, wabaId);
+              setPin('');
+              setOpened(false);
+              await onActivated();
+            }, 'O número não foi ativado.');
+          }}
+        >
+          <p className="kos-muted">
+            Regista o número na API do WhatsApp e liga a conta WhatsApp Business
+            a esta app, para a Meta entregar as mensagens ao Kiko. O PIN passa a
+            ser o PIN de verificação em dois passos do número: guarde-o, o Kiko
+            não o guarda.
+          </p>
+          <div className="kos-row">
+            <label>
+              PIN (6 algarismos)
+              <input
+                required
+                type="password"
+                inputMode="numeric"
+                autoComplete="off"
+                pattern="[0-9]{6}"
+                maxLength={6}
+                value={pin}
+                onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
+              />
+            </label>
+            <label>
+              ID da conta WhatsApp Business (opcional)
+              <input
+                inputMode="numeric"
+                autoComplete="off"
+                pattern="[0-9]{5,32}"
+                value={wabaId}
+                placeholder={
+                  settings.business_account_id || 'descoberto pelo token'
+                }
+                onChange={(e) => setWabaId(e.target.value.replace(/\D/g, ''))}
+              />
+            </label>
+          </div>
+          <div className="kos-row">
+            <button disabled={busy || pin.length !== 6}>
+              {busy ? 'A ativar…' : 'Ativar'}
+            </button>
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={() => setOpened(false)}
+            >
+              Cancelar
+            </button>
+          </div>
+        </form>
+      )}
+      <Alert message={error} />
+    </div>
   );
 }
 

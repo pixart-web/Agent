@@ -191,6 +191,10 @@ class Settings(BaseSettings):
     sso_code_expire_seconds: int = Field(default=120, ge=30, le=600)
     sso_token_expire_minutes: int = Field(default=60, ge=5, le=1440)
     public_api_url: str = "http://localhost:8000"
+    # Public https address that Meta and other services use to reach Kiko's webhooks. On this
+    # Mac a temporary Cloudflare tunnel writes its address to this file; empty = public_api_url.
+    webhook_public_url: str = ""
+    webhook_public_url_file: str = ""
     webhook_max_attempts: int = Field(default=8, ge=1, le=50)
     webhook_allow_private_hosts: bool = False
     # Desktop update channel: a JSON manifest {"version", "notes", "url"} as a local file path

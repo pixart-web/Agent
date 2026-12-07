@@ -40,7 +40,9 @@ credentials). All AI work stays on this Mac (Ollama, Gemma 4; Whisper for speech
 **Connectors** (new "Conectores" screen; credentials encrypted with Fernet)
 
 - WhatsApp Business (Cloud API): inbox, replies, inbound orders become commands; local
-  simulation without credentials.
+  simulation without credentials. "Ativar número" registers the number (two-step PIN) and
+  subscribes the app to the WhatsApp Business Account; `kiko-local.sh start tunnel` gives the
+  webhooks a temporary public https address on this Mac.
 - Portuguese certified invoicing: InvoiceXpress, Moloni, Vendus; local simulation numbering
   `KIKO-<year>/<n>` without credentials.
 - WordPress / WooCommerce: posts, drafts, SEO check, orders, low stock and stock updates.

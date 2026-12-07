@@ -13,6 +13,8 @@
 #   scheduler runs scheduled automations when they fall due
 #   web       Next.js web client (email links)  http://localhost:3000
 #   (AI)      local models via the Ollama service  http://127.0.0.1:11434 (not managed here)
+#   tunnel    OPTIONAL, only with `start tunnel`: public https address (Cloudflare quick tunnel)
+#             in front of a webhooks-only app on 127.0.0.1:8010, for WhatsApp messages
 #
 # Data, secrets and logs live in $KIKO_LOCAL_HOME (default ~/.kiko-local) and survive
 # stop/restart. This script never deletes that directory.
@@ -58,6 +60,8 @@ MAIL_UI_PORT="${KIKO_LOCAL_MAIL_UI_PORT:-58025}"
 # the same model store. The shared Homebrew Ollama is not touched.
 IMAGE_PORT="${KIKO_LOCAL_IMAGE_PORT:-11435}"
 API_PORT="${KIKO_LOCAL_API_PORT:-8000}"
+# Webhooks-only app behind the optional Cloudflare tunnel (start tunnel).
+HOOKS_PORT="${KIKO_LOCAL_HOOKS_PORT:-8010}"
 WEB_PORT="${KIKO_LOCAL_WEB_PORT:-3000}"
 ALL_SERVICES=(postgres redis mailpit imagegen api worker aiworker outbox mailer scheduler web)
 
@@ -191,6 +195,7 @@ SSO_SIGNING_KEY_FILE=$H/sso-signing-key.pem
 # Local only: lets webhooks be tested against a receiver on this Mac (http://127.0.0.1:...).
 WEBHOOK_ALLOW_PRIVATE_HOSTS=true
 DESKTOP_UPDATE_MANIFEST=$H/updates/latest.json
+WEBHOOK_PUBLIC_URL_FILE=$RUN/tunnel.url
 EOF
   grep -E '^[A-Z_]+=' "$OVERRIDES" >> "$tmp" || true
   mv -f "$tmp" "$RUN/api.env"
@@ -402,6 +407,51 @@ start_web() {
   say "web: http://localhost:$WEB_PORT"
 }
 
+# Optional, never started by `start` alone: a temporary public https address (Cloudflare quick
+# tunnel, *.trycloudflare.com) in front of a webhooks-only app (app.hooks_main), so Meta can
+# deliver WhatsApp messages to this Mac. Nothing else of Kiko is reachable through it. The
+# address changes every time the tunnel starts; the Conectores screen shows the current one.
+start_hooks() {
+  if alive hooks; then say "hooks: already running"; return; fi
+  port_busy "$HOOKS_PORT" && die "port $HOOKS_PORT is busy; set KIKO_LOCAL_HOOKS_PORT"
+  write_api_env
+  start_bg hooks "$LOGS/hooks.log" bash -c "set -a; . '$RUN/api.env'; set +a; cd '$API_DIR'; \
+    exec '$PY' -m uvicorn app.hooks_main:app --host 127.0.0.1 --port $HOOKS_PORT --no-server-header"
+  local i
+  for ((i = 0; i < 40; i++)); do
+    curl -fsS "http://127.0.0.1:$HOOKS_PORT/health" >/dev/null 2>&1 && break
+    alive hooks || die "hooks exited (see $LOGS/hooks.log)"
+    sleep 0.5
+  done
+  say "hooks: http://127.0.0.1:$HOOKS_PORT (webhooks only)"
+}
+
+start_tunnel() {
+  command -v cloudflared >/dev/null || die "cloudflared not found (brew install cloudflared)"
+  start_hooks
+  if alive tunnel; then say "tunnel: already running $(cat "$RUN/tunnel.url" 2>/dev/null)"; return; fi
+  rm -f "$RUN/tunnel.url"
+  : > "$LOGS/tunnel.log"
+  start_bg tunnel "$LOGS/tunnel.log" cloudflared tunnel --no-autoupdate \
+    --url "http://127.0.0.1:$HOOKS_PORT"
+  local i url=""
+  for ((i = 0; i < 60; i++)); do
+    url="$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' "$LOGS/tunnel.log" | head -1 || true)"
+    [ -n "$url" ] && break
+    alive tunnel || die "tunnel exited (see $LOGS/tunnel.log)"
+    sleep 0.5
+  done
+  [ -n "$url" ] || die "the tunnel did not report its address (see $LOGS/tunnel.log)"
+  umask 077; echo "$url" > "$RUN/tunnel.url"; umask 022
+  say "tunnel: $url  (webhooks: $url/api/v1/hooks/whatsapp/<connector id>)"
+}
+
+stop_tunnel() {
+  stop_process tunnel 5
+  rm -f "$RUN/tunnel.url"
+  stop_process hooks 5
+}
+
 stop_process() { # name grace-seconds
   local name="$1" grace="$2" p i
   if ! alive "$name"; then say "$name: not running"; rm -f "$RUN/$name.pid"; return; fi
@@ -419,7 +469,8 @@ start_one() {
     imagegen) start_imagegen ;;
     api) start_api ;; worker) start_worker ;; aiworker) start_aiworker ;; outbox) start_outbox ;;
     mailer) start_mailer ;; scheduler) start_scheduler ;; web) start_web ;;
-    *) die "unknown service: $1 (one of: ${ALL_SERVICES[*]})" ;;
+    hooks) start_hooks ;; tunnel) start_tunnel ;;
+    *) die "unknown service: $1 (one of: ${ALL_SERVICES[*]} tunnel)" ;;
   esac
 }
 
@@ -432,7 +483,8 @@ stop_one() {
     outbox) stop_process outbox 15 ;;
     mailer) stop_process mailer 15 ;; scheduler) stop_process scheduler 15 ;;
     web) stop_process web 10 ;;
-    *) die "unknown service: $1 (one of: ${ALL_SERVICES[*]})" ;;
+    hooks) stop_process hooks 5 ;; tunnel) stop_tunnel ;;
+    *) die "unknown service: $1 (one of: ${ALL_SERVICES[*]} tunnel)" ;;
   esac
 }
 
@@ -454,6 +506,7 @@ cmd_stop() {
   local services=("$@") i
   if [ ${#services[@]} -eq 0 ]; then
     # reverse order: clients first, data stores last
+    if alive tunnel || alive hooks; then stop_tunnel; fi
     for ((i = ${#ALL_SERVICES[@]} - 1; i >= 0; i--)); do stop_one "${ALL_SERVICES[$i]}"; done
   else
     local s; for s in "${services[@]}"; do stop_one "$s"; done
@@ -471,6 +524,11 @@ cmd_status() {
     esac
     printf '  %-9s %s\n' "$s" "$state"
   done
+  if alive tunnel; then
+    printf '  %-9s %s\n' "tunnel" "running $(cat "$RUN/tunnel.url" 2>/dev/null) (webhooks only)"
+  else
+    printf '  %-9s %s\n' "tunnel" "off (start tunnel: public address for WhatsApp webhooks)"
+  fi
   printf '  %-9s %s\n' "health" "$(curl -fsS "http://127.0.0.1:$API_PORT/health" 2>/dev/null || echo unreachable)"
   printf '  %-9s %s\n' "ready" "$(curl -sS "http://127.0.0.1:$API_PORT/ready" 2>/dev/null || echo unreachable)"
 }
