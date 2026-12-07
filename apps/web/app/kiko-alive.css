@@ -3053,3 +3053,16 @@ main select:not([class]) {
   gap: 1rem;
   padding: 2rem;
 }
+.kos-whatsapp-setup {
+  display: grid;
+  gap: 0.4rem;
+}
+.kos-copy {
+  display: block;
+  word-break: break-all;
+  user-select: all;
+  padding: 0.45rem 0.55rem;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.08);
+  font-size: 0.85rem;
+}

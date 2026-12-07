@@ -155,6 +155,27 @@ as the `imagegen` service on 127.0.0.1:11435, reading the same model store (`~/.
 where `x/flux2-klein` is installed) and unloading after 5 minutes idle. The shared service is not
 changed. Without it, the Studio's "Gerar imagem" explains that images are unavailable.
 
+### WhatsApp webhooks (public tunnel, optional)
+
+Meta delivers WhatsApp messages to a public https address. `kiko-local.sh start tunnel` gives
+this Mac a temporary one:
+
+- `hooks` serves `app.hooks_main` on 127.0.0.1:8010: only `/api/v1/hooks/*` and `/health`.
+  Sign-in, the API, the docs and the web app are **not** reachable through the tunnel (404).
+- `tunnel` runs a Cloudflare quick tunnel (`cloudflared`, Homebrew; no Cloudflare account) in
+  front of it and writes the address (`https://<words>.trycloudflare.com`) to
+  `~/.kiko-local/run/tunnel.url`. The Conectores screen shows the full Callback URL for each
+  WhatsApp connector from that file.
+- The address **changes every time the tunnel starts** (and after a restart of the Mac): paste
+  the new Callback URL in Meta (WhatsApp → Configuração → Webhook) each time. Messages only
+  arrive while the Mac is on and the tunnel runs.
+- `start` alone never opens the tunnel; `stop tunnel` (or `stop`) closes it.
+- Every webhook still checks the verify token (handshake) and Meta's signature
+  (`X-Hub-Signature-256` with the app secret); unsigned or wrongly signed messages get 403.
+
+For permanent use the API needs a fixed public address (a server or a named tunnel on a Pixart
+domain); that is an owner decision (DNS/servers).
+
 ## 7. Test procedure and results (2026-11-14)
 
 ### 7.1 Backend smoke test — `kiko-local.sh test` (20/20 PASS, run 4×)

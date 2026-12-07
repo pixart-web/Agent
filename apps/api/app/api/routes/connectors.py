@@ -24,6 +24,7 @@ from app.db.session import get_db
 from app.ecosystem import speech
 from app.ecosystem.ocr import IMAGE_SUFFIXES, queue_ocr
 from app.models.user import User
+from app.workspaces.security_service import record_audit
 
 router = APIRouter(tags=["connectors"])
 DB = Annotated[Session, Depends(get_db)]
@@ -89,7 +90,23 @@ def list_connectors(db: DB, user: CurrentUser):
         },
         "can_manage": actor.manages,
         "public_api_url": get_settings().public_api_url,
+        "webhook_base_url": webhook_base_url(get_settings()),
     }
+
+
+def webhook_base_url(settings: Settings) -> str:
+    """Where Meta reaches Kiko: the tunnel address written by kiko-local.sh, if running."""
+    if settings.webhook_public_url_file:
+        from pathlib import Path  # noqa: PLC0415
+
+        path = Path(settings.webhook_public_url_file).expanduser()
+        try:
+            value = path.read_text(encoding="utf-8").strip()
+        except OSError:
+            value = ""
+        if value.startswith("https://"):
+            return value.rstrip("/")
+    return (settings.webhook_public_url or settings.public_api_url).rstrip("/")
 
 
 @router.post("/connectors", status_code=status.HTTP_201_CREATED)
@@ -149,6 +166,35 @@ def whatsapp_send(account_id: UUID, value: SendInput, db: DB, user: CurrentUser)
     record = call(lambda: WhatsAppService(db).send(account, value.to, value.body))
     db.commit()
     return row(record)
+
+
+class ActivateInput(_In):
+    pin: str = Field(pattern=r"^\d{6}$")
+    business_account_id: str | None = Field(default=None, pattern=r"^\d{5,32}$")
+
+
+@router.post("/connectors/{account_id}/whatsapp/activate")
+def whatsapp_activate(account_id: UUID, value: ActivateInput, db: DB, user: CurrentUser):
+    """Register the number on the Cloud API and subscribe the app to its business account.
+    The PIN becomes the number's two-step verification PIN; it is not stored."""
+    actor = call(lambda: actor_for(db, user))
+    call(lambda: require_manager(actor))
+    account = call(lambda: ConnectorService(db).get(actor, account_id))
+    if account.provider != "whatsapp":
+        raise HTTPException(status_code=404, detail="Not found")
+    result = call(
+        lambda: WhatsAppService(db).activate(account, value.pin, value.business_account_id)
+    )
+    record_audit(
+        db,
+        actor.user_id,
+        "whatsapp_number_activated",
+        "connector_account",
+        account.id,
+        {"workspace_id": str(actor.workspace_id), "number": result.get("display_phone_number")},
+    )
+    db.commit()
+    return result
 
 
 @router.post(

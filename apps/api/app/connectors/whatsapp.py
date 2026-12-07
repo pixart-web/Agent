@@ -32,6 +32,8 @@ DECISION = re.compile(
     r"^\s*(APROVAR|REJEITAR)\s+([0-9a-fA-F]{6})\b\s*(.*)$", re.IGNORECASE | re.DOTALL
 )
 MAX_BODY = 4_096
+# Tests replace this with an httpx.MockTransport (activation calls).
+TRANSPORT: httpx.BaseTransport | None = None
 
 
 class WhatsAppError(Exception):
@@ -241,6 +243,103 @@ class WhatsAppService:
             account.last_error = f"Envio falhou: {error}"[:1_000]
         self.session.flush()
         return record
+
+    # --- activation ----------------------------------------------------------------------
+
+    def _graph(self, client: httpx.Client, method: str, path: str, **kwargs) -> dict:
+        settings = get_settings()
+        url = f"{settings.whatsapp_graph_base_url.rstrip('/')}/{settings.meta_graph_version}/{path}"
+        response = client.request(method, url, **kwargs)
+        try:
+            data = response.json() if response.content else {}
+        except ValueError:
+            data = {}
+        if response.status_code >= 400:
+            message = (data.get("error") or {}).get("message") or f"HTTP {response.status_code}"
+            raise WhatsAppError(str(message)[:300])
+        return data
+
+    def _business_account_id(self, client: httpx.Client, token: str) -> str:
+        """The WhatsApp Business Account the token can manage (when only one)."""
+        data = self._graph(
+            client,
+            "GET",
+            "debug_token",
+            params={"input_token": token, "access_token": token},
+        )
+        targets: set[str] = set()
+        for scope in (data.get("data") or {}).get("granular_scopes") or []:
+            if scope.get("scope") == "whatsapp_business_management":
+                targets.update(str(t) for t in scope.get("target_ids") or [])
+        if len(targets) != 1:
+            raise WhatsAppError(
+                "Could not find a single WhatsApp Business Account for this token; "
+                "fill in the WhatsApp Business Account ID"
+            )
+        return targets.pop()
+
+    def activate(
+        self, account: ConnectorAccount, pin: str, business_account_id: str | None = None
+    ) -> dict[str, object]:
+        """Register the number on the Cloud API (two-step PIN) and subscribe this app to the
+        WhatsApp Business Account so Meta delivers its messages to the webhook."""
+        if account.mode != "live":
+            raise AutopilotConflict("Only production WhatsApp connectors can be activated")
+        if not re.fullmatch(r"\d{6}", pin or ""):
+            raise AutopilotConflict("The PIN must have 6 digits")
+        credentials = secrets(account)
+        token = str(credentials.get("access_token") or "")
+        number_id = str((account.settings or {}).get("phone_number_id") or "")
+        if not token or not number_id:
+            raise AutopilotConflict("The access token and the phone number ID are required")
+        auth = {"Authorization": f"Bearer {token}"}
+        try:
+            with httpx.Client(timeout=20, transport=self.transport or TRANSPORT) as client:
+                waba = (business_account_id or "").strip() or str(
+                    (account.settings or {}).get("business_account_id") or ""
+                )
+                if not waba:
+                    waba = self._business_account_id(client, token)
+                self._graph(
+                    client,
+                    "POST",
+                    f"{number_id}/register",
+                    headers=auth,
+                    json={"messaging_product": "whatsapp", "pin": pin},
+                )
+                self._graph(client, "POST", f"{waba}/subscribed_apps", headers=auth)
+                info = self._graph(
+                    client,
+                    "GET",
+                    number_id,
+                    headers=auth,
+                    params={
+                        "fields": "display_phone_number,verified_name,quality_rating,"
+                        "code_verification_status,name_status"
+                    },
+                )
+        except (httpx.HTTPError, WhatsAppError) as error:
+            account.status = "error"
+            account.last_error = f"Ativação falhou: {error}"[:1_000]
+            self.session.commit()
+            raise AutopilotConflict(f"Activation failed: {error}") from error
+        account.settings = {
+            **(account.settings or {}),
+            "business_account_id": waba,
+            "display_phone_number": str(info.get("display_phone_number") or ""),
+            "verified_name": str(info.get("verified_name") or ""),
+            "activated_at": utc_now().isoformat(),
+        }
+        account.status = "connected"
+        account.last_error = None
+        self.session.commit()
+        return {
+            "business_account_id": waba,
+            "display_phone_number": info.get("display_phone_number"),
+            "verified_name": info.get("verified_name"),
+            "quality_rating": info.get("quality_rating"),
+            "name_status": info.get("name_status"),
+        }
 
     def notify_pending_approvals(self) -> int:
         """Send each pending approval once to the owner's WhatsApp, with its decision code."""

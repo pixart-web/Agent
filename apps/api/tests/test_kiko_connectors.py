@@ -421,3 +421,147 @@ def test_wordpress_client_reads_orders_and_writes_drafts_only(db_session) -> Non
     assert draft["status"] == "draft"
     assert json.loads(calls[-1][2])["status"] == "draft"
     assert date.today()
+
+
+# --- WhatsApp activation and the public webhook surface -------------------------------------
+
+
+def meta_double(calls, fail_register=False):
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append((request.method, request.url.path, dict(request.url.params)))
+        path = request.url.path
+        if path.endswith("/debug_token"):
+            scopes = [{"scope": "whatsapp_business_management", "target_ids": ["5550001"]}]
+            return httpx.Response(200, json={"data": {"granular_scopes": scopes}})
+        if path.endswith("/register"):
+            if fail_register:
+                return httpx.Response(400, json={"error": {"message": "Invalid PIN"}})
+            assert json.loads(request.content) == {"messaging_product": "whatsapp", "pin": "123456"}
+            return httpx.Response(200, json={"success": True})
+        if path.endswith("/subscribed_apps"):
+            return httpx.Response(200, json={"success": True})
+        return httpx.Response(
+            200,
+            json={
+                "display_phone_number": "+351 912 345 678",
+                "verified_name": "Pixart",
+                "quality_rating": "GREEN",
+                "name_status": "APPROVED",
+            },
+        )
+
+    return httpx.MockTransport(handler)
+
+
+def test_whatsapp_activation_registers_number_and_subscribes_app(
+    client, db_session, monkeypatch
+) -> None:
+    from app.connectors import whatsapp  # noqa: PLC0415
+
+    owner, member, _viewer = team(client, db_session, "wa-activate")
+    account_id = whatsapp_account(client, owner, {})
+    calls = []
+    monkeypatch.setattr(whatsapp, "TRANSPORT", meta_double(calls))
+    url = f"{V1}/connectors/{account_id}/whatsapp/activate"
+
+    assert client.post(url, headers=member, json={"pin": "123456"}).status_code == 403
+    assert client.post(url, headers=owner, json={"pin": "12ab56"}).status_code == 422
+    assert calls == []
+
+    done = client.post(url, headers=owner, json={"pin": "123456"})
+    assert done.status_code == 200, done.text
+    assert done.json()["verified_name"] == "Pixart"
+    assert done.json()["business_account_id"] == "5550001"
+    paths = [path for _method, path, _params in calls]
+    assert paths[0].endswith("/debug_token")
+    assert paths[1].endswith("/1234/register") and paths[2].endswith("/5550001/subscribed_apps")
+    account = db_session.get(ConnectorAccount, UUID(account_id))
+    db_session.refresh(account)
+    assert account.settings["business_account_id"] == "5550001"
+    assert account.settings["display_phone_number"] == "+351 912 345 678"
+    assert "123456" not in json.dumps(account.settings)  # the PIN is not stored
+
+    calls.clear()  # with a known business account there is no token lookup
+    client.post(url, headers=owner, json={"pin": "123456"})
+    assert not any(path.endswith("/debug_token") for _m, path, _p in calls)
+
+
+def test_whatsapp_activation_failure_is_shown_on_the_connector(
+    client, db_session, monkeypatch
+) -> None:
+    from app.connectors import whatsapp  # noqa: PLC0415
+
+    owner, _m, _v = team(client, db_session, "wa-activate-fail")
+    account_id = whatsapp_account(client, owner, {})
+    monkeypatch.setattr(whatsapp, "TRANSPORT", meta_double([], fail_register=True))
+    failed = client.post(
+        f"{V1}/connectors/{account_id}/whatsapp/activate",
+        headers=owner,
+        json={"pin": "123456", "business_account_id": "5550001"},
+    )
+    assert failed.status_code == 409 and "Invalid PIN" in failed.text
+    account = db_session.get(ConnectorAccount, UUID(account_id))
+    db_session.refresh(account)
+    assert account.status == "error" and "Invalid PIN" in account.last_error
+
+    duplicate = client.post(
+        f"{V1}/connectors",
+        headers=owner,
+        json={"provider": "whatsapp", "name": "WhatsApp Pixart", "mode": "simulation"},
+    )
+    assert duplicate.status_code == 409
+    sim = client.post(
+        f"{V1}/connectors",
+        headers=owner,
+        json={"provider": "whatsapp", "name": "WhatsApp teste", "mode": "simulation"},
+    ).json()["id"]
+    refused = client.post(
+        f"{V1}/connectors/{sim}/whatsapp/activate", headers=owner, json={"pin": "123456"}
+    )
+    assert refused.status_code == 409
+
+
+def test_webhook_app_exposes_only_the_webhooks(client, db_session, tmp_path, monkeypatch) -> None:
+    from fastapi.testclient import TestClient  # noqa: PLC0415
+
+    from app.api.routes.connectors import webhook_base_url  # noqa: PLC0415
+    from app.db.session import get_db  # noqa: PLC0415
+    from app.hooks_main import app as hooks_app  # noqa: PLC0415
+
+    owner, _m, _v = team(client, db_session, "wa-hooks")
+    account_id = whatsapp_account(client, owner, {})
+    hooks_app.dependency_overrides[get_db] = lambda: db_session
+    try:
+        public = TestClient(hooks_app)
+        verify = public.get(
+            f"{V1}/hooks/whatsapp/{account_id}",
+            params={
+                "hub.mode": "subscribe",
+                "hub.verify_token": "verify-me",
+                "hub.challenge": "42",
+            },
+        )
+        assert verify.status_code == 200 and verify.text == "42"
+        assert public.post(f"{V1}/auth/login", json={}).status_code == 404
+        assert public.get(f"{V1}/connectors").status_code == 404
+        assert public.get(f"{V1}/sso/jwks").status_code == 404
+        assert public.get("/docs").status_code == 404
+        body = json.dumps(inbound("351933000000", "Olá", "h1")).encode()
+        signature = "sha256=" + hmac.new(SECRET.encode(), body, hashlib.sha256).hexdigest()
+        received = public.post(
+            f"{V1}/hooks/whatsapp/{account_id}",
+            content=body,
+            headers={"X-Hub-Signature-256": signature, "Content-Type": "application/json"},
+        )
+        assert received.status_code == 200 and received.json()["handled"] == 1
+    finally:
+        hooks_app.dependency_overrides.clear()
+
+    url_file = tmp_path / "tunnel.url"
+    monkeypatch.setenv("WEBHOOK_PUBLIC_URL_FILE", str(url_file))
+    get_settings.cache_clear()
+    assert webhook_base_url(get_settings()) == get_settings().public_api_url.rstrip("/")
+    url_file.write_text("https://kiko-test.trycloudflare.com/\n")
+    assert webhook_base_url(get_settings()) == "https://kiko-test.trycloudflare.com"
+    listing = client.get(f"{V1}/connectors", headers=owner).json()
+    assert listing["webhook_base_url"] == "https://kiko-test.trycloudflare.com"

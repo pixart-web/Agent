@@ -109,6 +109,15 @@ class ConnectorService:
             and not values.get("base_url")
         ):
             raise AutopilotConflict("The site address is required")
+        taken = self.session.scalar(
+            select(ConnectorAccount.id).where(
+                ConnectorAccount.workspace_id == actor.workspace_id,
+                ConnectorAccount.provider == values["provider"],
+                ConnectorAccount.name == values["name"],
+            )
+        )
+        if taken is not None:
+            raise AutopilotConflict("A connector with this name already exists")
         item = ConnectorAccount(
             workspace_id=actor.workspace_id,
             created_by_user_id=actor.user_id,
