@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@agent/shared": "workspace:*",
-    "@tauri-apps/api": "2.12.4",
+    "@tauri-apps/api": "2.13.0",
     "next": "^16.4.6",
     "qrcode-generator": "2.0.4",
     "react": "^19.3.1",
