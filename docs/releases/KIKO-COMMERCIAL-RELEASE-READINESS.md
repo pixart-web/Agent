@@ -20,7 +20,7 @@ human accessibility, legal, and operational gates require owner-controlled envir
 The baseline lacked a working deployed registration origin, canonical tenancy across business roots,
 complete account/workspace lifecycle, onboarding, product navigation, several business workflows,
 notifications/settings/commercial controls, E2E coverage, staging rehearsal, and a release package.
-The preserved baseline and its original evidence are in `docs/audits/product-completion-baseline.md`.
+The original October baseline was retired; its history is in git.
 
 ## 3. Root cause of registration failure
 
