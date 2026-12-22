@@ -301,3 +301,7 @@ them. Install the DMG rebuilt from this branch to get them.
   touches your `http://localhost:8000` session.
 - Secrets in `~/.kiko-local/secrets.env` were generated for this Mac and are not used anywhere
   else. Do not commit them.
+- The data folder can live on an external disk. On exFAT, keep it inside an APFS disk image
+  (PostgreSQL needs a journaled volume with Unix permissions): put `KikoData.sparsebundle` next to
+  the checkout (or set `KIKO_LOCAL_DATA_IMAGE`) and make `~/.kiko-local` a symlink into it. The
+  script attaches the image on its own when the data folder is not reachable.

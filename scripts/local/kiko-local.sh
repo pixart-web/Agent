@@ -46,6 +46,12 @@ REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 API_DIR="$REPO/apps/api"
 WEB_DIR="$REPO/apps/web"
 H="${KIKO_LOCAL_HOME:-$HOME/.kiko-local}"
+# Data kept in a disk image next to the checkout (e.g. on an external exFAT disk, where
+# PostgreSQL needs an APFS volume): attach it when the data folder is not reachable yet.
+DATA_IMAGE="${KIKO_LOCAL_DATA_IMAGE:-$REPO/../KikoData.sparsebundle}"
+if [ ! -d "$H" ] && [ -d "$DATA_IMAGE" ]; then
+  hdiutil attach -quiet "$DATA_IMAGE" || true
+fi
 # Persistent port choices (e.g. KIKO_LOCAL_PG_PORT=55433 when another project uses 55432).
 # shellcheck disable=SC1091
 [ -f "$H/ports.env" ] && { set -a; . "$H/ports.env"; set +a; }
