@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const invoke = vi.fn();
 // Plain (non-spy) override for rejection cases: spies track promise settlement in a way
@@ -20,6 +20,7 @@ import {
   CONNECTIVITY_EVENT,
   DesktopConnectionError,
   __test,
+  bringUpLocalEngine,
   desktopFetch,
   takePendingRoute,
 } from '../lib/desktop-bridge';
@@ -199,5 +200,69 @@ describe('desktop shell helpers', () => {
     expect(isExternalHref('mailto:hello@pixart.pt')).toBe(true);
     expect(isExternalHref('/dashboard/tasks')).toBe(false);
     expect(isExternalHref('#plans')).toBe(false);
+  });
+});
+
+describe('local engine', () => {
+  function shell(answers: Record<string, unknown[]>) {
+    const calls: string[] = [];
+    rawInvoke = async (command) => {
+      const name = String(command);
+      calls.push(name);
+      const queue = answers[name] ?? [];
+      const value = queue.length > 1 ? queue.shift() : queue[0];
+      if (value instanceof Error) throw { kind: 'offline' };
+      return value;
+    };
+    return calls;
+  }
+  const healthy = { status: 200, headers: [], bodyBase64: '' };
+  const offline = new Error('offline');
+
+  afterEach(() => {
+    rawInvoke = null;
+  });
+
+  it('starts the services and waits until the server answers', async () => {
+    shell({
+      start_local_engine: [{ state: 'starting' }],
+      api_request: [offline, offline, healthy],
+      local_engine_status: [{ state: 'starting' }],
+    });
+    const onStarting = vi.fn();
+    expect(await bringUpLocalEngine(onStarting, { intervalMs: 1 })).toBeNull();
+    expect(onStarting).toHaveBeenCalledOnce();
+  });
+
+  it('does not wait when the disk is missing or the server is remote', async () => {
+    for (const status of [
+      { state: 'disk_missing', disk: 'Disco' },
+      { state: 'unavailable' },
+    ]) {
+      const calls = shell({ start_local_engine: [status] });
+      expect(await bringUpLocalEngine()).toEqual(status);
+      expect(calls).toEqual(['start_local_engine']);
+    }
+  });
+
+  it('opens Kiko when only a later service failed', async () => {
+    shell({
+      start_local_engine: [{ state: 'starting' }],
+      api_request: [offline, healthy],
+      local_engine_status: [{ state: 'failed', detail: 'port busy' }],
+    });
+    expect(await bringUpLocalEngine(undefined, { intervalMs: 1 })).toBeNull();
+  });
+
+  it('returns the reason when the services cannot start', async () => {
+    const failed = { state: 'failed', detail: 'port busy' };
+    shell({
+      start_local_engine: [{ state: 'starting' }],
+      api_request: [offline],
+      local_engine_status: [failed],
+    });
+    expect(await bringUpLocalEngine(undefined, { intervalMs: 1 })).toEqual(
+      failed,
+    );
   });
 });
