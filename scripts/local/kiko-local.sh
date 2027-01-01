@@ -262,7 +262,7 @@ start_bg() { # name logfile command...
 
 start_postgres() {
   init_postgres
-  if "$PG_BIN/pg_ctl" -D "$H/postgres" status >/dev/null 2>&1; then say "postgres: already running"; return; fi
+  if "$PG_BIN/pg_ctl" -D "$H/postgres" status >/dev/null 2>&1; then tune_postgres; say "postgres: already running"; return; fi
   port_busy "$PG_PORT" && die "port $PG_PORT is used by another process; choose another with KIKO_LOCAL_PG_PORT=<port> in $H/ports.env"
   # -p overrides the port written into postgresql.conf when the cluster was created.
   LC_ALL=C LANG=C "$PG_BIN/pg_ctl" -D "$H/postgres" -l "$LOGS/postgres.log" -o "-p $PG_PORT" -w -t 30 start > /dev/null
@@ -271,7 +271,26 @@ start_postgres() {
       "select 1 from pg_database where datname='kiko_local'" | grep -q 1; then
     "$PG_BIN/createdb" -h 127.0.0.1 -p "$PG_PORT" -U kiko_local kiko_local
   fi
+  tune_postgres
   say "postgres: running on 127.0.0.1:$PG_PORT"
+}
+
+# KIKO_LOCAL_SLOW_DISK=1 in $H/ports.env (data on a mechanical disk, where one flush takes
+# hundreds of ms): commits do not wait for the disk, so a power cut can lose about the last
+# second of changes but never corrupts the database, and tables are read into memory in the
+# background so the first visit to a screen is fast. Without it the defaults are restored.
+tune_postgres() {
+  pg_env
+  local psql=("$PG_BIN/psql" -qAt -h 127.0.0.1 -p "$PG_PORT" -U kiko_local -d kiko_local)
+  if [ "${KIKO_LOCAL_SLOW_DISK:-0}" != 1 ]; then
+    "${psql[@]}" -c "alter system reset synchronous_commit" -c "select pg_reload_conf()" > /dev/null
+    return
+  fi
+  "${psql[@]}" -c "alter system set synchronous_commit = off" -c "select pg_reload_conf()" > /dev/null
+  ("${psql[@]}" -c "set client_min_messages = error; create extension if not exists pg_prewarm" \
+    -c "select count(pg_prewarm(c.oid::regclass)) from pg_class c
+        where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'i', 'm')" \
+    >> "$LOGS/prewarm.log" 2>&1 < /dev/null || true) &
 }
 
 stop_postgres() {
