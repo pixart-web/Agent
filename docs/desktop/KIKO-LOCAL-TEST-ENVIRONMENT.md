@@ -95,6 +95,9 @@ There is no command that removes data. To start from scratch, stop the services 
 
 ## 4. Connecting Kiko for macOS
 
+Since 0.7.1 the app runs `kiko-local.sh start` by itself when the local server does not answer.
+Run the script once by hand first: that is what tells the app where it is.
+
 1. `scripts/local/kiko-local.sh start`
 2. Open Kiko → menu **Kiko → Server Connection…**
 3. Enter `http://localhost:8000` and confirm the native dialog.

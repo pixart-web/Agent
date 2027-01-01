@@ -1,6 +1,6 @@
 //! IPC commands exposed to the bundled UI. Each command validates its input; none of them
 //! can run shell commands, read arbitrary files, or reach hosts other than the configured
-//! Kiko server.
+//! Kiko server. (`engine.rs` runs one fixed script, without input from the UI.)
 
 use base64::{engine::general_purpose::STANDARD as B64, Engine as _};
 use serde::Serialize;

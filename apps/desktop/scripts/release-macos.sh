@@ -26,7 +26,7 @@ DIRTY="$(git -C "$REPO" status --porcelain --untracked-files=no | wc -l | tr -d 
 echo "Building Kiko $VERSION from $REVISION"
 (cd "$HERE" && pnpm run build:ui && CI=true pnpm exec tauri build --bundles app)
 git -C "$REPO" checkout -q apps/web/next-env.d.ts 2>/dev/null || true
-APP="$HERE/src-tauri/target/release/bundle/macos/Kiko.app"
+APP="${CARGO_TARGET_DIR:-$HERE/src-tauri/target}/release/bundle/macos/Kiko.app"
 
 SIGNING="ad-hoc"
 if [ -n "${APPLE_SIGNING_IDENTITY:-}" ]; then

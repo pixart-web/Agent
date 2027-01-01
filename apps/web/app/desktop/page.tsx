@@ -5,14 +5,31 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 import { getCurrentUser } from '../../lib/auth-client';
-import { getAppInfo, type DesktopAppInfo } from '../../lib/desktop-bridge';
+import {
+  bringUpLocalEngine,
+  DesktopConnectionError,
+  getAppInfo,
+  type DesktopAppInfo,
+  type LocalEngineStatus,
+} from '../../lib/desktop-bridge';
 import { lastRoute } from '../../lib/desktop-routes';
 import { isDesktop } from '../../lib/platform';
 import { KikoLogo } from '../../components/kiko/kiko-logo';
 
 type LaunchState =
-  | { status: 'starting' }
+  | { status: 'starting'; engine?: boolean }
   | { status: 'unreachable'; info: DesktopAppInfo | null; detail: string };
+
+/** What went wrong with the services on this Mac, in words the person can act on. */
+function engineProblem(engine: LocalEngineStatus | null): string | null {
+  if (engine?.state === 'disk_missing') {
+    return `O Kiko está guardado no disco «${engine.disk}», que não está ligado. Liga o disco e tenta de novo.`;
+  }
+  if (engine?.state === 'failed') {
+    return `O Kiko não conseguiu ligar os serviços neste Mac. ${engine.detail}`.trim();
+  }
+  return null;
+}
 
 /** Desktop entry point: restore the session (if any) and open the last screen. */
 export default function DesktopLaunchPage() {
@@ -30,7 +47,17 @@ export default function DesktopLaunchPage() {
       let info: DesktopAppInfo | null = null;
       try {
         info = await getAppInfo();
-        const user = await getCurrentUser();
+        const user = await getCurrentUser().catch(async (error: unknown) => {
+          const offline =
+            error instanceof DesktopConnectionError &&
+            (error.kind === 'offline' || error.kind === 'timeout');
+          if (!offline) throw error;
+          const engine = await bringUpLocalEngine(() => {
+            if (active) setState({ status: 'starting', engine: true });
+          });
+          if (engine) throw new Error(engineProblem(engine) ?? error.message);
+          return getCurrentUser();
+        });
         if (!active) return;
         if (!user) {
           router.replace('/login/');
@@ -59,7 +86,9 @@ export default function DesktopLaunchPage() {
   if (state.status === 'starting') {
     return (
       <main className="loading-page" aria-live="polite">
-        A abrir o Kiko…
+        {state.engine
+          ? 'A ligar o Kiko neste Mac… Demora cerca de meio minuto.'
+          : 'A abrir o Kiko…'}
       </main>
     );
   }
@@ -70,14 +99,12 @@ export default function DesktopLaunchPage() {
         <KikoLogo />
         <p className="eyebrow">Ligação</p>
         <h1 id="offline-title" className="auth-title">
-          O Kiko não consegue contactar o servidor
+          O Kiko não conseguiu abrir
         </h1>
-        <p className="auth-intro">
-          {state.info ? `Server: ${state.info.apiBaseUrl}. ` : ''}
-          Check your internet connection or the server address. Nothing was
-          changed while offline.
-        </p>
-        <p className="form-hint">{state.detail}</p>
+        <p className="auth-intro">{state.detail}</p>
+        {state.info ? (
+          <p className="form-hint">Servidor: {state.info.apiBaseUrl}</p>
+        ) : null}
         <div className="auth-form">
           <button
             className="primary-button"

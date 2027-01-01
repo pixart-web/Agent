@@ -8,6 +8,7 @@ pub mod api;
 pub mod commands;
 pub mod config;
 pub mod deep_link;
+pub mod engine;
 pub mod keychain;
 pub mod menu;
 pub mod protocol;
@@ -117,6 +118,8 @@ fn invoke_handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + 
         commands::confirm_action,
         commands::take_pending_route,
         startup::report_startup,
+        engine::start_local_engine,
+        engine::local_engine_status,
     ]
 }
 
@@ -134,6 +137,8 @@ fn invoke_handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + 
         commands::confirm_action,
         commands::take_pending_route,
         startup::report_startup,
+        engine::start_local_engine,
+        engine::local_engine_status,
         smoke::smoke_report,
     ]
 }
@@ -167,6 +172,7 @@ pub fn run() {
             app.manage(client);
             app.manage(deep_link::PendingRoute::default());
             app.manage(startup::StartupTimes::default());
+            app.manage(engine::Engine::default());
 
             let handle = app.handle().clone();
             app.set_menu(menu::build(&handle)?)?;

@@ -1,7 +1,7 @@
 // Builds the Kiko web UI as a static export for the desktop bundle and copies it to ../dist.
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, rmSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { cpSync, existsSync, readdirSync, rmSync } from 'node:fs';
+import { basename, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const desktopDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -25,4 +25,10 @@ if (!existsSync(resolve(outDir, 'index.html'))) {
 }
 rmSync(distDir, { recursive: true, force: true });
 cpSync(outDir, distDir, { recursive: true });
+// On exFAT disks macOS writes `._*` companion files; they must not end up in the bundle.
+for (const file of readdirSync(distDir, { recursive: true })) {
+  if (basename(file).startsWith('._')) {
+    rmSync(resolve(distDir, file), { force: true });
+  }
+}
 console.log(`Desktop UI copied to ${distDir}`);

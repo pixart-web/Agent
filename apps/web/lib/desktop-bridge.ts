@@ -119,6 +119,51 @@ export function getAppInfo(): Promise<DesktopAppInfo> {
   return invoke<DesktopAppInfo>('app_info');
 }
 
+export type LocalEngineStatus =
+  | { state: 'unavailable' | 'starting' | 'started' }
+  | { state: 'disk_missing'; disk: string }
+  | { state: 'failed'; detail: string };
+
+/** Start the Kiko services on this Mac (only when the app uses a local server). */
+export function startLocalEngine(): Promise<LocalEngineStatus> {
+  return invoke<LocalEngineStatus>('start_local_engine');
+}
+
+export function localEngineStatus(): Promise<LocalEngineStatus> {
+  return invoke<LocalEngineStatus>('local_engine_status');
+}
+
+/**
+ * Start the local services and wait until the server answers. Returns null when Kiko is
+ * ready, or the reason it is not.
+ */
+export async function bringUpLocalEngine(
+  onStarting: () => void = () => undefined,
+  { timeoutMs = 240_000, intervalMs = 1_000 } = {},
+): Promise<LocalEngineStatus | null> {
+  let status = await startLocalEngine();
+  if (status.state !== 'starting') return status;
+  onStarting();
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    try {
+      if ((await desktopFetch('/health')).ok) return null;
+    } catch {
+      // Not up yet.
+    }
+    // The server is checked first: a later service failing does not stop Kiko from opening.
+    if (status.state === 'failed') return status;
+    status = await localEngineStatus();
+    if (status.state !== 'failed') {
+      await new Promise((resolve) => setTimeout(resolve, intervalMs));
+    }
+  }
+  return {
+    state: 'failed',
+    detail: 'Os serviços demoraram demasiado a responder.',
+  };
+}
+
 export function clearDesktopSession(): Promise<void> {
   return invoke('clear_session');
 }

@@ -91,6 +91,26 @@ pid_of() { local f="$RUN/$1.pid"; [ -f "$f" ] && cat "$f" || true; }
 
 alive() { local p; p="$(pid_of "$1")"; [ -n "$p" ] && kill -0 "$p" 2>/dev/null; }
 
+# After a restart of the Mac the old pid files can name unrelated processes, and a service
+# would look "already running". Forget the ones written before this boot.
+forget_old_pids() {
+  local boot f
+  boot="$(/usr/sbin/sysctl -n kern.boottime | sed -E 's/^\{ sec = ([0-9]+).*/\1/')"
+  for f in "$RUN"/*.pid "$H/postgres/postmaster.pid"; do
+    [ -f "$f" ] && [ "$(/usr/bin/stat -f %m "$f")" -lt "$boot" ] || continue
+    if [ "$f" = "$H/postgres/postmaster.pid" ] && port_busy "$PG_PORT"; then continue; fi
+    rm -f "$f"
+  done
+}
+
+# Tell the Kiko app on this Mac where this script is, so it can start the services itself.
+register_engine() {
+  local dir="$HOME/Library/Application Support/pt.pixart.kiko"
+  mkdir -p "$dir"
+  "$PY" -c 'import json, sys; json.dump({"script": sys.argv[1]}, open(sys.argv[2], "w"))' \
+    "$REPO/scripts/local/kiko-local.sh" "$dir/local-engine.json"
+}
+
 kill_tree() { # pid signal
   local child
   for child in $(pgrep -P "$1" 2>/dev/null || true); do kill_tree "$child" "$2"; done
@@ -495,7 +515,7 @@ stop_one() {
 }
 
 cmd_start() {
-  ensure_tools; init_home
+  ensure_tools; init_home; forget_old_pids; register_engine
   local services=("$@")
   if [ ${#services[@]} -eq 0 ]; then
     start_postgres; start_redis; start_mailpit; start_imagegen; migrate

@@ -4,5 +4,7 @@
 <dict>
   <key>NSMicrophoneUsageDescription</key>
   <string>O Kiko usa o microfone apenas quando carregas em «Falar com o Kiko». A gravação é transcrita neste Mac.</string>
+  <key>NSRemovableVolumesUsageDescription</key>
+  <string>O Kiko e os seus dados estão guardados neste disco externo. Sem acesso, a app não consegue ligar os serviços do Kiko.</string>
 </dict>
 </plist>
