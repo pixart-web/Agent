@@ -4,10 +4,15 @@
 //! app config directory. When the local server does not answer, the UI asks the shell to run
 //! that same script with the fixed argument `start`. The UI sends no path and no arguments,
 //! and nothing runs when the app points to a remote server.
+//!
+//! The script does not run as a child of the app. When an app is closed from the Dock, macOS
+//! also terminates every process that belongs to it, which stopped the services. launchd
+//! runs this same executable with `ENGINE_ARG` instead; that short-lived helper runs the
+//! script, writes its exit code to `engine.exit` and ends, leaving the services on their own.
 
 use std::fs::File;
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
+use std::process::{Command, ExitStatus, Stdio};
 use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};
@@ -19,6 +24,12 @@ use crate::api::ApiClient;
 const ENGINE_FILE: &str = "local-engine.json";
 const ENGINE_SCRIPT: &str = "kiko-local.sh";
 const ENGINE_LOG: &str = "engine.log";
+const ENGINE_EXIT: &str = "engine.exit";
+const ENGINE_JOB: &str = "engine-job.plist";
+const ENGINE_LABEL: &str = "pt.pixart.kiko.engine";
+const APP_ID: &str = "pt.pixart.kiko";
+/// Runs the helper instead of the app window.
+pub const ENGINE_ARG: &str = "--start-local-engine";
 /// Apps opened from Finder get a minimal PATH; the services come from Homebrew.
 const ENGINE_PATH: &str =
     "/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin";
@@ -45,9 +56,10 @@ pub enum EngineStatus {
     },
 }
 
+/// Process id of the helper started by this app, if any.
 #[derive(Default)]
 pub struct Engine {
-    child: Mutex<Option<Child>>,
+    helper: Mutex<Option<u32>>,
 }
 
 pub fn is_loopback(url: &Url) -> bool {
@@ -89,14 +101,15 @@ pub fn last_line(text: &str) -> String {
         .collect()
 }
 
-fn spawn(script: &Path, log: &Path) -> std::io::Result<Child> {
+/// Run the script to the end and record its exit code next to the log.
+fn run_script(script: &Path, log: &Path) -> std::io::Result<ExitStatus> {
     if let Some(dir) = log.parent() {
         std::fs::create_dir_all(dir)?;
     }
-    // A file, not a pipe: the services must survive the app being closed.
+    // A file, not a pipe: the services keep writing after this process ends.
     let out = File::create(log)?;
     let err = out.try_clone()?;
-    Command::new("/usr/bin/env")
+    let status = Command::new("/usr/bin/env")
         .arg("bash")
         .arg(script)
         .arg("start")
@@ -106,43 +119,137 @@ fn spawn(script: &Path, log: &Path) -> std::io::Result<Child> {
         .stdin(Stdio::null())
         .stdout(out)
         .stderr(err)
-        .spawn()
+        .status()?;
+    std::fs::write(
+        log.with_file_name(ENGINE_EXIT),
+        status.code().unwrap_or(1).to_string(),
+    )?;
+    Ok(status)
+}
+
+/// Entry point of the helper. Reads the same registry file as the app and takes no path.
+pub fn run_helper() -> i32 {
+    let Some(library) = std::env::var_os("HOME").map(|home| PathBuf::from(home).join("Library"))
+    else {
+        return 1;
+    };
+    let Some(script) = registered_script(&library.join("Application Support").join(APP_ID)) else {
+        return 1;
+    };
+    let log = library.join("Logs").join(APP_ID).join(ENGINE_LOG);
+    match run_script(&script, &log) {
+        Ok(status) => status.code().unwrap_or(1),
+        Err(_) => 1,
+    }
+}
+
+/// launchd job for the helper. It is loaded on request and never runs at login.
+pub fn job_plist(executable: &Path) -> String {
+    let executable = executable
+        .to_string_lossy()
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;");
+    format!(
+        r#"<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>{ENGINE_LABEL}</string>
+  <key>ProgramArguments</key>
+  <array><string>{executable}</string><string>{ENGINE_ARG}</string></array>
+  <key>AbandonProcessGroup</key><true/>
+  <key>ProcessType</key><string>Interactive</string>
+</dict>
+</plist>
+"#
+    )
+}
+
+fn run_tool(program: &str, args: &[&str]) -> Result<String, String> {
+    let output = Command::new(program)
+        .args(args)
+        .stdin(Stdio::null())
+        .output()
+        .map_err(|e| e.to_string())?;
+    if output.status.success() {
+        Ok(String::from_utf8_lossy(&output.stdout).trim().to_string())
+    } else {
+        Err(last_line(&String::from_utf8_lossy(&output.stderr)))
+    }
+}
+
+/// Load the job (again when the app moved) and start it. Returns the helper's process id.
+fn launch_helper(config_dir: &Path) -> Result<u32, String> {
+    let executable = std::env::current_exe().map_err(|e| e.to_string())?;
+    let plist = config_dir.join(ENGINE_JOB);
+    let wanted = job_plist(&executable);
+    let domain = format!("gui/{}", run_tool("/usr/bin/id", &["-u"])?);
+    let job = format!("{domain}/{ENGINE_LABEL}");
+    let loaded = run_tool("/bin/launchctl", &["print", &job]).is_ok();
+    let current = std::fs::read_to_string(&plist).is_ok_and(|text| text == wanted);
+    if !(loaded && current) {
+        if loaded {
+            run_tool("/bin/launchctl", &["bootout", &job])?;
+        }
+        std::fs::write(&plist, wanted).map_err(|e| e.to_string())?;
+        let path = plist.to_string_lossy();
+        run_tool("/bin/launchctl", &["bootstrap", &domain, &path])?;
+    }
+    let started = run_tool("/bin/launchctl", &["kickstart", "-p", &job])?;
+    helper_pid(&started).ok_or_else(|| format!("launchctl: {started}"))
+}
+
+/// `kickstart -p` prints the process id, alone or after a label.
+pub fn helper_pid(output: &str) -> Option<u32> {
+    output.split_whitespace().last()?.parse().ok()
+}
+
+fn is_running(pid: u32) -> bool {
+    run_tool("/bin/kill", &["-0", &pid.to_string()]).is_ok()
+}
+
+/// State from the exit code the helper wrote, or from whether it is still running.
+fn read_status(log: &Path, running: impl Fn() -> bool) -> EngineStatus {
+    let exit = || std::fs::read_to_string(log.with_file_name(ENGINE_EXIT)).ok();
+    let code = match exit() {
+        Some(code) => Some(code),
+        None if running() => return EngineStatus::Starting,
+        // It may have finished between the two checks.
+        None => exit(),
+    };
+    if code.as_deref() == Some("0") {
+        return EngineStatus::Started;
+    }
+    EngineStatus::Failed {
+        detail: last_line(&std::fs::read_to_string(log).unwrap_or_default()),
+    }
 }
 
 impl Engine {
-    /// Start the script, unless a start from this app is still running.
-    pub fn start(&self, script: &Path, log: &Path) -> EngineStatus {
-        let mut slot = self.child.lock().expect("engine lock");
-        if let Some(child) = slot.as_mut() {
-            if matches!(child.try_wait(), Ok(None)) {
-                return EngineStatus::Starting;
-            }
+    /// Start the helper, unless one started by this app is still running.
+    pub fn start(&self, config_dir: &Path, log: &Path) -> EngineStatus {
+        let mut slot = self.helper.lock().expect("engine lock");
+        if slot.is_some_and(is_running) {
+            return EngineStatus::Starting;
         }
-        match spawn(script, log) {
-            Ok(child) => {
-                *slot = Some(child);
+        // Files from an earlier start would be read as the result of this one.
+        for old in [log.to_path_buf(), log.with_file_name(ENGINE_EXIT)] {
+            let _ = std::fs::remove_file(old);
+        }
+        match launch_helper(config_dir) {
+            Ok(pid) => {
+                *slot = Some(pid);
                 EngineStatus::Starting
             }
-            Err(error) => EngineStatus::Failed {
-                detail: error.to_string(),
-            },
+            Err(detail) => EngineStatus::Failed { detail },
         }
     }
 
     pub fn status(&self, log: &Path) -> EngineStatus {
-        let mut slot = self.child.lock().expect("engine lock");
-        let Some(child) = slot.as_mut() else {
-            return EngineStatus::Unavailable;
-        };
-        match child.try_wait() {
-            Ok(None) => EngineStatus::Starting,
-            Ok(Some(code)) if code.success() => EngineStatus::Started,
-            Ok(Some(_)) => EngineStatus::Failed {
-                detail: last_line(&std::fs::read_to_string(log).unwrap_or_default()),
-            },
-            Err(error) => EngineStatus::Failed {
-                detail: error.to_string(),
-            },
+        match *self.helper.lock().expect("engine lock") {
+            Some(pid) => read_status(log, || is_running(pid)),
+            None => EngineStatus::Unavailable,
         }
     }
 }
@@ -169,7 +276,7 @@ pub async fn start_local_engine(
     if let Some(disk) = missing_disk(&script) {
         return Ok(EngineStatus::DiskMissing { disk });
     }
-    Ok(engine.start(&script, &log_path(&app)?))
+    Ok(engine.start(&dir, &log_path(&app)?))
 }
 
 #[tauri::command]
@@ -189,17 +296,6 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir
-    }
-
-    fn finished(engine: &Engine, log: &Path) -> EngineStatus {
-        for _ in 0..200 {
-            let status = engine.status(log);
-            if status != EngineStatus::Starting {
-                return status;
-            }
-            std::thread::sleep(std::time::Duration::from_millis(25));
-        }
-        panic!("the script did not finish");
     }
 
     #[test]
@@ -244,21 +340,54 @@ mod tests {
         let dir = temp_dir("run");
         let script = dir.join(ENGINE_SCRIPT);
         let log = dir.join("logs/engine.log");
-        let engine = Engine::default();
-        assert_eq!(engine.status(&log), EngineStatus::Unavailable);
+        assert_eq!(Engine::default().status(&log), EngineStatus::Unavailable);
+        assert_eq!(read_status(&log, || true), EngineStatus::Starting);
 
         std::fs::write(&script, "[ \"$1\" = start ] && echo ok\n").unwrap();
-        assert_eq!(engine.start(&script, &log), EngineStatus::Starting);
-        assert_eq!(finished(&engine, &log), EngineStatus::Started);
+        assert!(run_script(&script, &log).unwrap().success());
+        assert_eq!(read_status(&log, || false), EngineStatus::Started);
 
         std::fs::write(&script, "echo one\necho 'port busy' >&2\nexit 1\n").unwrap();
-        engine.start(&script, &log);
+        run_script(&script, &log).unwrap();
         assert_eq!(
-            finished(&engine, &log),
+            read_status(&log, || false),
             EngineStatus::Failed {
                 detail: "port busy".into()
             }
         );
         std::fs::remove_dir_all(dir).ok();
+    }
+
+    #[test]
+    fn a_helper_that_dies_without_a_result_is_a_failure() {
+        let dir = temp_dir("died");
+        let status = read_status(&dir.join(ENGINE_LOG), || false);
+        assert!(matches!(status, EngineStatus::Failed { .. }));
+        std::fs::remove_dir_all(dir).ok();
+    }
+
+    #[test]
+    fn the_job_leaves_the_services_running_and_is_valid() {
+        let dir = temp_dir("job");
+        let plist = dir.join(ENGINE_JOB);
+        let text = job_plist(Path::new("/Applications/A & B.app/Contents/MacOS/kiko"));
+        assert!(text.contains("<key>AbandonProcessGroup</key><true/>"));
+        assert!(!text.contains("RunAtLoad") && !text.contains("KeepAlive"));
+        std::fs::write(&plist, text).unwrap();
+        let path = plist.to_string_lossy();
+        run_tool("/usr/bin/plutil", &["-lint", &path]).unwrap();
+        let program = ["-extract", "ProgramArguments.0", "raw", &path];
+        assert_eq!(
+            run_tool("/usr/bin/plutil", &program).unwrap(),
+            "/Applications/A & B.app/Contents/MacOS/kiko"
+        );
+        std::fs::remove_dir_all(dir).ok();
+    }
+
+    #[test]
+    fn reads_the_helper_process_id() {
+        assert_eq!(helper_pid("4321"), Some(4321));
+        assert_eq!(helper_pid("service spawned with pid: 4321"), Some(4321));
+        assert_eq!(helper_pid(""), None);
     }
 }

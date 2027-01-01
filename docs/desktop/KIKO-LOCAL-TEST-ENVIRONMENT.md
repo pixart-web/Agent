@@ -96,6 +96,8 @@ There is no command that removes data. To start from scratch, stop the services 
 ## 4. Connecting Kiko for macOS
 
 Since 0.7.1 the app runs `kiko-local.sh start` by itself when the local server does not answer.
+Since 0.7.3 launchd runs it (job `pt.pixart.kiko.engine`), so the services keep running when the app
+is closed from the Dock. Stop them with `kiko-local.sh stop`. They do not start at login.
 Run the script once by hand first: that is what tells the app where it is.
 
 1. `scripts/local/kiko-local.sh start`
