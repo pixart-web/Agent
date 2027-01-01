@@ -426,6 +426,8 @@ start_web() {
   if alive web; then say "web: already running"; return; fi
   port_busy "$WEB_PORT" && die "port $WEB_PORT is used by another process; set KIKO_LOCAL_WEB_PORT"
   [ -x "$WEB_DIR/node_modules/.bin/next" ] || die "web dependencies missing (run pnpm install)"
+  # exFAT disks: macOS `._*` companion files make the Next.js cache unreadable.
+  [ ! -d "$WEB_DIR/.next-dev" ] || find "$WEB_DIR/.next-dev" -name '._*' -delete
   start_bg web "$LOGS/web.log" bash -c "cd '$WEB_DIR'; \
     NEXT_DIST_DIR=.next-dev NEXT_PUBLIC_API_URL=http://localhost:$API_PORT exec ./node_modules/.bin/next dev \
       --hostname 127.0.0.1 --port $WEB_PORT"
