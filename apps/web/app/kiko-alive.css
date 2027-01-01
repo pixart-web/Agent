@@ -203,10 +203,15 @@ input[type='radio'] {
   color: #1d0f06;
   background: var(--kiko-amber);
   font-weight: 700;
-  transform: translateY(-200%);
+  /* Keyboard only: fully hidden (the macOS title bar moves it down) until Tab reaches it. */
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(calc(-100% - var(--titlebar) - 16px));
 }
 
-.kiko-skip-link:focus {
+.kiko-skip-link:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
   transform: none;
 }
 
@@ -214,6 +219,8 @@ input[type='radio'] {
   display: block;
   height: 0;
   outline: none;
+  /* No height, so the focus ring would show as a stray line. */
+  box-shadow: none;
 }
 
 /* ── Page frame ────────────────────────────────────────────────────────────────── */
